@@ -1,0 +1,311 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   AMCMS Design System - Global Styles
+   ============================================ */
+
+@layer base {
+	/* Typography defaults */
+	html {
+		@apply antialiased;
+		font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	body {
+		@apply font-body text-body text-sm leading-relaxed;
+	}
+
+	h1, h2, h3, h4, h5, h6 {
+		@apply font-heading text-deep-forest tracking-tight;
+	}
+
+	h1 { @apply text-2xl font-bold md:text-3xl; }
+	h2 { @apply text-xl font-semibold md:text-2xl; }
+	h3 { @apply text-lg font-semibold md:text-xl; }
+	h4 { @apply text-base font-semibold md:text-lg; }
+
+	/* Tabular numerals for statistics */
+	.tabular-nums {
+		font-variant-numeric: tabular-nums;
+	}
+
+	/* Custom scrollbar */
+	::-webkit-scrollbar {
+		@apply w-1.5;
+	}
+	::-webkit-scrollbar-track {
+		@apply bg-transparent;
+	}
+	::-webkit-scrollbar-thumb {
+		@apply bg-primary/20 rounded-full;
+	}
+	::-webkit-scrollbar-thumb:hover {
+		@apply bg-primary/40;
+	}
+
+	/* Focus styles */
+	*:focus-visible {
+		@apply outline-2 outline-offset-2 outline-primary;
+	}
+}
+
+@layer components {
+	/* ---- Button Base ---- */
+	.btn {
+		@apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5
+		       font-body font-medium text-sm
+		       transition-all duration-200 ease-out
+		       focus-visible:outline-2 focus-visible:outline-offset-2
+		       disabled:opacity-50 disabled:cursor-not-allowed
+		       cursor-pointer select-none;
+	}
+
+	.btn-primary {
+		@apply btn bg-primary text-white
+		       hover:bg-primary-600 active:bg-primary-700
+		       focus-visible:outline-primary
+		       shadow-sm hover:shadow-md;
+	}
+
+	.btn-secondary {
+		@apply btn bg-sand/10 text-burnt
+		       hover:bg-sand/20 active:bg-sand/30
+		       focus-visible:outline-sand;
+	}
+
+	.btn-outline {
+		@apply btn border border-surface-border bg-white text-body
+		       hover:bg-surface-secondary active:bg-surface-border
+		       focus-visible:outline-primary;
+	}
+
+	.btn-ghost {
+		@apply btn text-body-muted
+		       hover:bg-surface-secondary hover:text-body
+		       active:bg-surface-border;
+	}
+
+	.btn-danger {
+		@apply btn bg-error text-white
+		       hover:bg-error-dark active:bg-red-800
+		       focus-visible:outline-error;
+	}
+
+	.btn-sm {
+		@apply text-xs px-3 py-1.5 rounded-lg;
+	}
+
+	.btn-lg {
+		@apply text-base px-6 py-3 rounded-xl;
+	}
+
+	.btn-icon {
+		@apply p-2.5 rounded-xl;
+	}
+
+	/* ---- Card ---- */
+	.card {
+		@apply bg-white rounded-2xl border border-surface-border
+		       shadow-card p-5 md:p-6;
+	}
+
+	.card-hover {
+		@apply card transition-shadow duration-200
+		       hover:shadow-card-hover;
+	}
+
+	/* ---- Badge ---- */
+	.badge {
+		@apply inline-flex items-center gap-1 px-2.5 py-0.5
+		       rounded-full text-xs font-medium;
+	}
+
+	.badge-success {
+		@apply badge bg-success-light text-success-dark;
+	}
+
+	.badge-warning {
+		@apply badge bg-warning-light text-warning-dark;
+	}
+
+	.badge-error {
+		@apply badge bg-error-light text-error-dark;
+	}
+
+	.badge-info {
+		@apply badge bg-info-light text-info-dark;
+	}
+
+	.badge-primary {
+		@apply badge bg-primary-100 text-primary-700;
+	}
+
+	.badge-sand {
+		@apply badge bg-sand-50 text-sand-700;
+	}
+
+	/* ---- Input ---- */
+	.input {
+		@apply w-full rounded-xl border border-surface-border bg-white
+		       px-4 py-2.5 text-sm text-body font-body
+		       placeholder:text-body-muted/50
+		       focus:border-primary focus:ring-2 focus:ring-primary/20
+		       transition-colors duration-200
+		       disabled:bg-surface-secondary disabled:cursor-not-allowed;
+	}
+
+	.input-error {
+		@apply border-error focus:border-error focus:ring-error/20;
+	}
+
+	.input-label {
+		@apply block text-sm font-medium text-body mb-1.5;
+	}
+
+	.input-helper {
+		@apply text-xs text-body-muted mt-1;
+	}
+
+	.input-error-message {
+		@apply text-xs text-error mt-1;
+	}
+
+	/* ---- Stat Card ---- */
+	.stat-card {
+		@apply card flex flex-col gap-2;
+	}
+
+	.stat-value {
+		@apply font-heading text-stat text-deep-forest tabular-nums;
+	}
+
+	.stat-label {
+		@apply text-sm text-body-muted font-body;
+	}
+
+	/* ---- Table ---- */
+	.table-container {
+		@apply w-full overflow-x-auto rounded-2xl border border-surface-border bg-white;
+	}
+
+	.table {
+		@apply w-full text-sm text-left;
+	}
+
+	.table thead {
+		@apply bg-surface-secondary border-b border-surface-border;
+	}
+
+	.table th {
+		@apply px-4 py-3 text-xs font-semibold text-body-muted uppercase tracking-wider font-heading;
+	}
+
+	.table td {
+		@apply px-4 py-3.5 text-sm text-body border-b border-surface-border/50;
+	}
+
+	.table tbody tr:last-child td {
+		@apply border-b-0;
+	}
+
+	.table tbody tr {
+		@apply hover:bg-cream/40 transition-colors duration-150;
+	}
+
+	/* ---- Sidebar ---- */
+	.sidebar {
+		@apply fixed left-0 top-0 bottom-0 w-sidebar bg-deep-forest text-white
+		       flex flex-col z-40 transition-transform duration-300;
+	}
+
+	.sidebar-link {
+		@apply flex items-center gap-3 px-4 py-2.5 rounded-xl
+		       text-white/70 text-sm font-body font-medium
+		       hover:bg-white/10 hover:text-white
+		       transition-all duration-200;
+	}
+
+	.sidebar-link-active {
+		@apply sidebar-link bg-primary text-white hover:bg-primary;
+	}
+
+	/* ---- Modal / Dialog ---- */
+	.modal-overlay {
+		@apply fixed inset-0 bg-black/40 backdrop-blur-sm z-50
+		       flex items-center justify-center p-4;
+	}
+
+	.modal-content {
+		@apply bg-white rounded-2xl shadow-modal w-full max-w-lg
+		       max-h-[90vh] overflow-y-auto animate-scale-in;
+	}
+
+	.modal-header {
+		@apply flex items-center justify-between px-6 py-4 border-b border-surface-border;
+	}
+
+	.modal-body {
+		@apply px-6 py-5;
+	}
+
+	.modal-footer {
+		@apply flex items-center justify-end gap-3 px-6 py-4 border-t border-surface-border;
+	}
+
+	/* ---- Toast ---- */
+	.toast {
+		@apply flex items-start gap-3 p-4 rounded-xl shadow-dropdown
+		       border border-surface-border bg-white
+		       animate-slide-up;
+	}
+
+	/* ---- Page Header ---- */
+	.page-header {
+		@apply flex flex-col gap-1 md:flex-row md:items-center md:justify-between mb-6;
+	}
+
+	.page-title {
+		@apply font-heading text-xl font-bold text-deep-forest md:text-2xl;
+	}
+
+	.page-subtitle {
+		@apply text-sm text-body-muted;
+	}
+
+	/* ---- Empty State ---- */
+	.empty-state {
+		@apply flex flex-col items-center justify-center py-16 text-center;
+	}
+
+	.empty-state-icon {
+		@apply w-16 h-16 text-body-muted/30 mb-4;
+	}
+
+	.empty-state-title {
+		@apply text-lg font-semibold text-body mb-1;
+	}
+
+	.empty-state-description {
+		@apply text-sm text-body-muted max-w-sm;
+	}
+}
+
+@layer utilities {
+	/* Safe area padding for mobile notch */
+	.safe-top {
+		padding-top: env(safe-area-inset-top);
+	}
+	.safe-bottom {
+		padding-bottom: env(safe-area-inset-bottom);
+	}
+	.safe-left {
+		padding-left: env(safe-area-inset-left);
+	}
+	.safe-right {
+		padding-right: env(safe-area-inset-right);
+	}
+}
+

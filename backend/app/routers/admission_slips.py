@@ -1,0 +1,219 @@
+"""Eligibility-gated Admission Slip generation and private PDF delivery."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from PIL import Image, ImageDraw, ImageFont
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.middleware.auth import get_current_user, require_role
+from app.models.user import User
+from app.models.workflow import (
+    AdmissionSlip,
+    DocumentRequest,
+    DocumentSubmission,
+    InterventionRecord,
+    Subject,
+    StudentCase,
+)
+from app.services.workflow import audit, notify
+
+router = APIRouter(prefix="/admission-slips", tags=["Admission Slips"])
+PRIVATE_SLIP_ROOT = Path(__file__).resolve().parents[2] / "private_admission_slips"
+
+
+class IssueSlipRequest(BaseModel):
+    case_id: uuid.UUID
+
+
+def _eligibility(student_case: StudentCase, db: Session) -> list[str]:
+    requirements: list[str] = []
+    if student_case.adviser_remarks is None:
+        requirements.append("Class Adviser review is incomplete.")
+    if student_case.status not in {"endorsed", "closed"} or student_case.guidance_endorsed_at is None:
+        requirements.append("Guidance endorsement is required.")
+    if db.query(InterventionRecord).filter(
+        InterventionRecord.case_id == student_case.id
+    ).count() == 0:
+        requirements.append("Required Guidance intervention has not been documented.")
+    for request in db.query(DocumentRequest).filter(
+        DocumentRequest.case_id == student_case.id,
+        DocumentRequest.is_required.is_(True),
+    ).all():
+        latest = (
+            db.query(DocumentSubmission)
+            .filter(DocumentSubmission.request_id == request.id)
+            .order_by(DocumentSubmission.version.desc())
+            .first()
+        )
+        if latest is None:
+            requirements.append(f"Required document '{request.category}' has not been submitted.")
+        elif latest.status != "accepted":
+            requirements.append(f"Required document '{request.category}' is not fully accepted.")
+    return requirements
+
+
+def _render_pdf(
+    student: User,
+    student_case: StudentCase,
+    reference: str,
+    issued_at: datetime,
+    target: Path,
+    db: Session,
+) -> None:
+    image = Image.new("RGB", (850, 1100), "white")
+    draw = ImageDraw.Draw(image)
+    font = ImageFont.load_default()
+    font_path = Path("C:/Windows/Fonts/arial.ttf")
+    large_font = ImageFont.truetype(str(font_path), 36) if font_path.exists() else font
+    title = "CENTRAL LUZON COLLEGE OF SCIENCE AND TECHNOLOGY"
+    draw.text((80, 90), title, fill="#283618", font=large_font)
+    draw.text((80, 170), "ADMISSION SLIP", fill="#283618", font=large_font)
+    draw.line((80, 230, 770, 230), fill="#606C38", width=4)
+    draw.text((80, 300), f"Reference No.: {reference}", fill="black", font=font)
+    draw.text((80, 350), f"Student: {student.first_name} {student.last_name}", fill="black", font=font)
+    draw.text((80, 400), f"Account ID: {student.account_id}", fill="black", font=font)
+    subject = db.query(Subject).filter(Subject.id == student_case.subject_id).first()
+    draw.text((80, 450), f"Subject: {subject.name if subject else 'Attendance case'}", fill="black", font=font)
+    draw.text((80, 500), f"Case ID: {student_case.id}", fill="black", font=font)
+    draw.text((80, 550), f"Issued: {issued_at.astimezone().strftime('%Y-%m-%d %H:%M %Z')}", fill="black", font=font)
+    draw.text((80, 700), "Issued by the Office of the Registrar.", fill="#283618", font=font)
+    draw.text((80, 760), "This slip is an official record. Present it as directed by the school.", fill="black", font=font)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    image.save(target, format="PDF", resolution=150)
+
+
+@router.get("/")
+def list_slips(
+    current_user: dict = Depends(
+        require_role("registrar", "principal", "admin", "adviser", "guidance", "student")
+    ),
+    db: Session = Depends(get_db),
+):
+    role = current_user.get("role")
+    actor_id = uuid.UUID(str(current_user["sub"]))
+    query = db.query(AdmissionSlip, StudentCase, User).join(
+        StudentCase, StudentCase.id == AdmissionSlip.case_id
+    ).join(User, User.id == AdmissionSlip.student_id)
+    if role == "student":
+        query = query.filter(AdmissionSlip.student_id == actor_id)
+    elif role == "adviser":
+        query = query.filter(StudentCase.adviser_id == actor_id)
+    elif role == "guidance":
+        query = query.filter(StudentCase.guidance_id == actor_id)
+    rows = query.order_by(AdmissionSlip.created_at.desc()).limit(500).all()
+    result = []
+    for slip, student_case, student in rows:
+        result.append(
+            {
+                "id": str(slip.id),
+                "case_id": str(slip.case_id),
+                "student_id": str(slip.student_id),
+                "student_name": f"{student.first_name} {student.last_name}",
+                "reference_number": slip.reference_number,
+                "status": slip.status,
+                "issued_at": slip.issued_at.isoformat() if slip.issued_at else None,
+                "eligibility_requirements": _eligibility(student_case, db),
+            }
+        )
+    return result
+
+
+@router.get("/eligibility/{case_id}")
+def check_eligibility(
+    case_id: uuid.UUID,
+    current_user: dict = Depends(
+        require_role("registrar", "principal", "admin", "guidance", "adviser")
+    ),
+    db: Session = Depends(get_db),
+):
+    student_case = db.query(StudentCase).filter(StudentCase.id == case_id).first()
+    if student_case is None:
+        raise HTTPException(status_code=404, detail="Student case not found.")
+    if current_user.get("role") == "guidance" and student_case.guidance_id != uuid.UUID(str(current_user["sub"])):
+        raise HTTPException(status_code=403, detail="This case is outside your authorized scope.")
+    return {
+        "case_id": str(case_id),
+        "eligible": not _eligibility(student_case, db),
+        "requirements": _eligibility(student_case, db),
+    }
+
+
+@router.post("/")
+def issue_slip(
+    data: IssueSlipRequest,
+    current_user: dict = Depends(require_role("registrar")),
+    db: Session = Depends(get_db),
+):
+    student_case = db.query(StudentCase).filter(StudentCase.id == data.case_id).first()
+    if student_case is None:
+        raise HTTPException(status_code=404, detail="Student case not found.")
+    missing = _eligibility(student_case, db)
+    if missing:
+        raise HTTPException(
+            status_code=409,
+            detail="Admission Slip cannot be issued: " + " ".join(missing),
+        )
+    existing = db.query(AdmissionSlip).filter(AdmissionSlip.case_id == student_case.id).first()
+    if existing and existing.status == "issued":
+        raise HTTPException(status_code=409, detail="An Admission Slip has already been issued for this case.")
+
+    student = db.query(User).filter(User.id == student_case.student_id).first()
+    if student is None:
+        raise HTTPException(status_code=404, detail="Student account not found.")
+    issued_at = datetime.now(timezone.utc)
+    reference = f"AMCMS-{issued_at.strftime('%Y%m%d')}-{uuid.uuid4().hex[:8].upper()}"
+    slip = existing or AdmissionSlip(case_id=student_case.id, student_id=student.id)
+    slip.reference_number = reference
+    slip.status = "issued"
+    slip.issued_by = uuid.UUID(str(current_user["sub"]))
+    slip.issued_at = issued_at
+    pdf_path = PRIVATE_SLIP_ROOT / f"{uuid.uuid4().hex}.pdf"
+    _render_pdf(student, student_case, reference, issued_at, pdf_path, db)
+    slip.pdf_path = str(pdf_path.resolve())
+    db.add(slip)
+    db.flush()
+    notify(
+        db, student.id, "admission_slip_issued",
+        f"Your Admission Slip {reference} has been issued.",
+        "admission_slip", slip.id,
+    )
+    audit(
+        db, uuid.UUID(str(current_user["sub"])), "admission_slip_issued",
+        "admission_slip", slip.id, f"reference={reference}",
+    )
+    db.commit()
+    return {
+        "id": str(slip.id),
+        "case_id": str(slip.case_id),
+        "student_id": str(slip.student_id),
+        "reference_number": reference,
+        "status": slip.status,
+        "issued_at": issued_at.isoformat(),
+    }
+
+
+@router.get("/{slip_id}/download")
+def download_slip(
+    slip_id: uuid.UUID,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    slip = db.query(AdmissionSlip).filter(AdmissionSlip.id == slip_id).first()
+    if slip is None or slip.pdf_path is None:
+        raise HTTPException(status_code=404, detail="Issued Admission Slip not found.")
+    if current_user.get("role") == "student" and slip.student_id != uuid.UUID(str(current_user["sub"])):
+        raise HTTPException(status_code=403, detail="Students can only download their own Admission Slips.")
+    if current_user.get("role") not in {"student", "registrar", "principal", "admin"}:
+        raise HTTPException(status_code=403, detail="This Admission Slip is outside your authorized scope.")
+    path = Path(slip.pdf_path).resolve()
+    if path.parent != PRIVATE_SLIP_ROOT.resolve() or not path.is_file():
+        raise HTTPException(status_code=404, detail="Stored Admission Slip PDF is unavailable.")
+    return FileResponse(path, filename=f"{slip.reference_number}.pdf", media_type="application/pdf")

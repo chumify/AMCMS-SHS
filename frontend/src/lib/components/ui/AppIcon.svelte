@@ -1,0 +1,112 @@
+<script lang="ts">
+	import {
+		Activity,
+		AlertTriangle,
+		Archive,
+		ArrowDownToLine,
+		Bell,
+		BookOpen,
+		Building2,
+		CalendarCheck,
+		CalendarClock,
+		CalendarDays,
+		Camera,
+		ChartNoAxesCombined,
+		Check,
+		ClipboardCheck,
+		ClipboardList,
+		Clock3,
+		Crosshair,
+		Eye,
+		FileChartColumn,
+		FileText,
+		Flashlight,
+		FolderOpen,
+		GraduationCap,
+		Handshake,
+		House,
+		Info,
+		LockKeyhole,
+		LogOut,
+		MapPin,
+		NotebookPen,
+		Radio,
+		ScanLine,
+		ScrollText,
+		Search,
+		Settings,
+		Shield,
+		ShieldCheck,
+		Smartphone,
+		SwitchCamera,
+		Ticket,
+		Timer,
+		TrendingUp,
+		UserRound,
+		UserRoundCog,
+		UsersRound,
+		X,
+	} from 'lucide-svelte';
+
+	interface Props {
+		name: string;
+		size?: number;
+		class?: string;
+		strokeWidth?: number;
+	}
+
+	let { name, size = 18, class: className = '', strokeWidth = 2 }: Props = $props();
+
+	const iconMap: Record<string, typeof Info> = {
+		activity: Activity,
+		alert: AlertTriangle,
+		archive: Archive,
+		download: ArrowDownToLine,
+		book: BookOpen,
+		building: Building2,
+		bell: Bell,
+		calendar: CalendarDays,
+		appointment: CalendarClock,
+		calendarCheck: CalendarCheck,
+		camera: Camera,
+		dashboard: ChartNoAxesCombined,
+		check: Check,
+		records: ClipboardCheck,
+		clipboard: ClipboardList,
+		clock: Clock3,
+		monitor: Crosshair,
+		eye: Eye,
+		report: FileChartColumn,
+		document: FileText,
+		flashlight: Flashlight,
+		folder: FolderOpen,
+		student: GraduationCap,
+		appointmentPeople: Handshake,
+		home: House,
+		info: Info,
+		lock: LockKeyhole,
+		logout: LogOut,
+		location: MapPin,
+		notes: NotebookPen,
+		radio: Radio,
+		scan: ScanLine,
+		logs: ScrollText,
+		search: Search,
+		settings: Settings,
+		shield: Shield,
+		shieldCheck: ShieldCheck,
+		phone: Smartphone,
+		switchCamera: SwitchCamera,
+		ticket: Ticket,
+		timer: Timer,
+		trend: TrendingUp,
+		user: UserRound,
+		userSettings: UserRoundCog,
+		users: UsersRound,
+		close: X
+	};
+
+	let Icon = $derived(iconMap[name] ?? Info);
+</script>
+
+<Icon {size} {strokeWidth} class={className} aria-hidden="true" />
