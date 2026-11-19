@@ -5,11 +5,15 @@ from __future__ import annotations
 import uuid
 from datetime import datetime, timezone
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from gotrue.errors import AuthApiError
 from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.config import settings
+from app.database import get_db, get_supabase, get_supabase_admin
 from app.middleware.auth import get_current_user
 from app.models.user import AuthActionToken, Student, User
 from app.schemas.auth import (
@@ -26,6 +30,7 @@ from app.utils.jwt import create_access_token, create_refresh_token, verify_toke
 from app.utils.security import hash_password, verify_password
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+_bearer_scheme = HTTPBearer()
 
 
 @router.post("/login", response_model=TokenResponse)
@@ -51,7 +56,57 @@ def login(
         )
         .first()
     )
-    if not user or not user.is_active or not verify_password(credentials.password, user.password_hash):
+    if not user or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid student ID, account ID, or password.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    if settings.AUTH_PROVIDER == "supabase":
+        if not user.auth_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="This account is not linked to Supabase Auth. Run the account seed command.",
+            )
+        try:
+            auth_response = get_supabase().auth.sign_in_with_password(
+                {"email": user.email, "password": credentials.password}
+            )
+        except AuthApiError as exc:
+            if exc.status in {400, 401}:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid student ID, account ID, or password.",
+                    headers={"WWW-Authenticate": "Bearer"},
+                ) from exc
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Supabase Auth is temporarily unavailable.",
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Supabase Auth is temporarily unavailable.",
+            ) from exc
+        if (
+            auth_response.session is None
+            or auth_response.user is None
+            or str(auth_response.user.id) != user.auth_user_id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid student ID, account ID, or password.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        return TokenResponse(
+            access_token=auth_response.session.access_token,
+            refresh_token=auth_response.session.refresh_token,
+            token_type="bearer",
+            user=UserResponse.model_validate(user),
+        )
+
+    if not verify_password(credentials.password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid student ID, account ID, or password.",
@@ -114,6 +169,28 @@ def confirm_password_reset(
             detail="This password reset link is invalid or expired. Request a new one.",
         )
 
+    if settings.AUTH_PROVIDER == "supabase":
+        if not user.auth_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="This account is not linked to Supabase Auth.",
+            )
+        try:
+            get_supabase_admin().auth.admin.update_user_by_id(
+                user.auth_user_id,
+                {"password": request.new_password},
+            )
+        except AuthApiError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Unable to update the Supabase Auth password.",
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Supabase Auth is temporarily unavailable.",
+            ) from exc
+
     user.password_hash = hash_password(request.new_password)
     user.must_change_password = False
     token_record.used_at = datetime.now(timezone.utc)
@@ -146,6 +223,28 @@ def confirm_email_verification(
             detail="This email verification link is invalid or expired. Request another from account settings.",
         )
 
+    if settings.AUTH_PROVIDER == "supabase":
+        if not user.auth_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="This account is not linked to Supabase Auth.",
+            )
+        try:
+            get_supabase_admin().auth.admin.update_user_by_id(
+                user.auth_user_id,
+                {"email": user.email, "email_confirm": True},
+            )
+        except AuthApiError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Unable to verify the Supabase Auth email.",
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Supabase Auth is temporarily unavailable.",
+            ) from exc
+
     user.email_verified = True
     token_record.used_at = datetime.now(timezone.utc)
     db.commit()
@@ -153,14 +252,55 @@ def confirm_email_verification(
 
 
 @router.post("/logout")
-async def logout(current_user: dict = Depends(get_current_user)):
+async def logout(
+    credentials: HTTPAuthorizationCredentials = Depends(_bearer_scheme),
+    current_user: dict = Depends(get_current_user),
+):
     """Invalidate the current user's session."""
+    if settings.AUTH_PROVIDER == "supabase":
+        try:
+            get_supabase_admin().auth.admin.sign_out(credentials.credentials)
+        except AuthApiError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Unable to close the Supabase session.",
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Supabase Auth is temporarily unavailable.",
+            ) from exc
     return {"message": "Session closed successfully."}
 
 
 @router.post("/refresh")
 async def refresh_token(token_str: str):
     """Exchange a valid refresh token for a new access token."""
+    if settings.AUTH_PROVIDER == "supabase":
+        try:
+            response = get_supabase().auth.refresh_session(token_str)
+        except AuthApiError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token is invalid or expired. Please sign in again.",
+                headers={"WWW-Authenticate": "Bearer"},
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Supabase Auth is temporarily unavailable.",
+            ) from exc
+        if response.session is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token is invalid or expired. Please sign in again.",
+            )
+        return {
+            "access_token": response.session.access_token,
+            "refresh_token": response.session.refresh_token,
+            "token_type": "bearer",
+        }
+
     payload = verify_token(token_str)
     if payload.get("type") != "refresh":
         raise HTTPException(
@@ -190,7 +330,42 @@ def change_password(
         ) from exc
 
     user = db.query(User).filter(User.id == account_uuid).first()
-    if not user or not verify_password(data.current_password, user.password_hash):
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Current password is incorrect.",
+        )
+
+    if settings.AUTH_PROVIDER == "supabase":
+        if not user.auth_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="This account is not linked to Supabase Auth.",
+            )
+        try:
+            get_supabase().auth.sign_in_with_password(
+                {"email": user.email, "password": data.current_password}
+            )
+            get_supabase_admin().auth.admin.update_user_by_id(
+                user.auth_user_id,
+                {"password": data.new_password},
+            )
+        except AuthApiError as exc:
+            if exc.status in {400, 401}:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Current password is incorrect.",
+                ) from exc
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Unable to update the Supabase Auth password.",
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Supabase Auth is temporarily unavailable.",
+            ) from exc
+    elif not verify_password(data.current_password, user.password_hash):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Current password is incorrect.",

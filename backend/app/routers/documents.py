@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import uuid
+from mimetypes import guess_type
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -22,6 +24,7 @@ from app.models.workflow import (
     StudentCase,
 )
 from app.services.workflow import audit, notify
+from app.storage import PrivateStorageError, load_private_file, store_private_file
 
 router = APIRouter(prefix="/documents", tags=["Student Documents"])
 PRIVATE_DOCUMENT_ROOT = Path(__file__).resolve().parents[2] / "private_documents"
@@ -176,16 +179,19 @@ async def upload_document(
         .first()
     )
     version = latest.version + 1 if latest else 1
-    PRIVATE_DOCUMENT_ROOT.mkdir(parents=True, exist_ok=True)
     filename = f"{uuid.uuid4().hex}{suffix}"
-    destination = PRIVATE_DOCUMENT_ROOT / filename
-    destination.write_bytes(content)
+    storage_path = f"documents/{request.student_id}/{request.id}/{filename}"
+    content_type = guess_type(filename)[0] or "application/octet-stream"
+    try:
+        store_private_file(PRIVATE_DOCUMENT_ROOT, storage_path, content, content_type)
+    except PrivateStorageError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     submission = DocumentSubmission(
         request_id=request.id,
         case_id=request.case_id,
         student_id=request.student_id,
         original_filename=Path(file.filename or f"document{suffix}").name[:255],
-        storage_path=filename,
+        storage_path=storage_path,
         version=version,
         status="adviser_review",
     )
@@ -237,10 +243,19 @@ def download_submission(
     if submission is None:
         raise HTTPException(status_code=404, detail="Document submission not found.")
     _submission_access(submission, current_user, db)
-    path = (PRIVATE_DOCUMENT_ROOT / submission.storage_path).resolve()
-    if path.parent != PRIVATE_DOCUMENT_ROOT.resolve() or not path.is_file():
-        raise HTTPException(status_code=404, detail="Stored document is unavailable.")
-    return FileResponse(path, filename=submission.original_filename)
+    try:
+        content = load_private_file(PRIVATE_DOCUMENT_ROOT, submission.storage_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Stored document is unavailable.") from exc
+    except (PrivateStorageError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    content_type = guess_type(submission.original_filename)[0] or "application/octet-stream"
+    filename = quote(Path(submission.original_filename).name, safe="")
+    return Response(
+        content=content,
+        media_type=content_type,
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
+    )
 
 
 @router.post("/submissions/{submission_id}/review")

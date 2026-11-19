@@ -2,16 +2,22 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
     """Application settings populated from the .env file."""
 
-    # Optional Supabase client configuration for deployments that use Supabase services.
-    SUPABASE_URL: str = "https://your-project.supabase.co"
-    SUPABASE_KEY: str = "your-anon-key"
-    SUPABASE_SERVICE_KEY: str = "your-service-role-key"
+    # Supabase services are optional for local development.
+    SUPABASE_URL: str = ""
+    SUPABASE_KEY: str = ""
+    SUPABASE_SERVICE_KEY: str = ""
+    SUPABASE_STORAGE_BUCKET: str = "private-documents"
+    AUTH_PROVIDER: Literal["local", "supabase"] = "local"
+    DOCUMENT_STORAGE_BACKEND: Literal["local", "supabase"] = "local"
     DATABASE_URL: str = "sqlite:///./amcms.db"
 
     # JWT
@@ -44,6 +50,24 @@ class Settings(BaseSettings):
     def cors_origins_list(self) -> list[str]:
         """Return CORS origins as a list of strings."""
         return [origin.strip() for origin in self.CORS_ORIGINS.split(",")]
+
+    @model_validator(mode="after")
+    def validate_supabase_settings(self) -> "Settings":
+        if self.AUTH_PROVIDER == "supabase" or self.DOCUMENT_STORAGE_BACKEND == "supabase":
+            missing = [
+                name
+                for name, value in (
+                    ("SUPABASE_URL", self.SUPABASE_URL),
+                    ("SUPABASE_KEY", self.SUPABASE_KEY),
+                    ("SUPABASE_SERVICE_KEY", self.SUPABASE_SERVICE_KEY),
+                )
+                if not value
+            ]
+            if missing:
+                raise ValueError(
+                    "Supabase mode requires configured values for: " + ", ".join(missing)
+                )
+        return self
 
     model_config = {
         "env_file": ".env",

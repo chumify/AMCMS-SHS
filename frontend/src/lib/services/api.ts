@@ -1,8 +1,9 @@
 import { get } from 'svelte/store';
-import { accessToken, clearAuth } from '$stores/auth';
+import { env } from '$env/dynamic/public';
+import { accessToken, clearAuth, refreshToken, updateAuthTokens } from '$stores/auth';
 import { addToast } from '$stores/toast';
 
-const API_BASE = '/api';
+const API_BASE = env.PUBLIC_API_BASE_URL?.replace(/\/$/, '') || '/api';
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -17,6 +18,36 @@ interface ApiResponse<T> {
 	data: T | null;
 	error: string | null;
 	status: number;
+}
+
+let refreshInFlight: Promise<boolean> | null = null;
+
+async function refreshAccessToken(): Promise<boolean> {
+	const currentRefreshToken = get(refreshToken);
+	if (!currentRefreshToken) return false;
+
+	if (!refreshInFlight) {
+		refreshInFlight = (async () => {
+			const response = await fetch(
+				`${API_BASE}/auth/refresh?token_str=${encodeURIComponent(currentRefreshToken)}`,
+				{ method: 'POST' }
+			);
+			if (response.status === 400 || response.status === 401) return false;
+			if (!response.ok) throw new Error(`Session refresh failed with status ${response.status}`);
+
+			const tokens = (await response.json()) as {
+				access_token?: string;
+				refresh_token?: string;
+			};
+			if (!tokens.access_token) throw new Error('Session refresh returned no access token.');
+			updateAuthTokens(tokens.access_token, tokens.refresh_token ?? currentRefreshToken);
+			return true;
+		})().finally(() => {
+			refreshInFlight = null;
+		});
+	}
+
+	return refreshInFlight;
 }
 
 /** Build query string from params */
@@ -54,19 +85,28 @@ async function request<T>(
 	const url = `${API_BASE}${endpoint}${buildQueryString(params)}`;
 
 	try {
-		const response = await fetch(url, {
+		let response = await fetch(url, {
 			method,
 			headers,
 			body: body ? (isFormData ? body : JSON.stringify(body)) : undefined
 		});
 
-		// Handle 401 - unauthorized (token expired, etc.)
+		// Refresh once on expiry; concurrent API calls share the same refresh request.
 		if (response.status === 401 && !skipAuth) {
-			clearAuth();
-			if (typeof window !== 'undefined') {
-				window.location.href = '/login';
+			if (await refreshAccessToken()) {
+				const renewedToken = get(accessToken);
+				if (renewedToken) {
+					response = await fetch(url, {
+						method,
+						headers: { ...headers, Authorization: `Bearer ${renewedToken}` },
+						body: body ? (isFormData ? body : JSON.stringify(body)) : undefined
+					});
+				}
+			} else {
+				clearAuth();
+				if (typeof window !== 'undefined') window.location.href = '/login';
+				return { data: null, error: 'Session expired. Please log in again.', status: 401 };
 			}
-			return { data: null, error: 'Session expired. Please log in again.', status: 401 };
 		}
 
 		// Parse response
@@ -101,13 +141,22 @@ export const api = {
 	download: async (endpoint: string): Promise<ApiResponse<Blob>> => {
 		const token = get(accessToken);
 		try {
-			const response = await fetch(`${API_BASE}${endpoint}`, {
+			let response = await fetch(`${API_BASE}${endpoint}`, {
 				headers: token ? { Authorization: 'Bearer ' + token } : {}
 			});
 			if (response.status === 401) {
-				clearAuth();
-				if (typeof window !== 'undefined') window.location.href = '/login';
-				return { data: null, error: 'Session expired. Please log in again.', status: 401 };
+				if (await refreshAccessToken()) {
+					const renewedToken = get(accessToken);
+					if (renewedToken) {
+						response = await fetch(`${API_BASE}${endpoint}`, {
+							headers: { Authorization: `Bearer ${renewedToken}` }
+						});
+					}
+				} else {
+					clearAuth();
+					if (typeof window !== 'undefined') window.location.href = '/login';
+					return { data: null, error: 'Session expired. Please log in again.', status: 401 };
+				}
 			}
 			if (!response.ok) {
 				const payload = (await response.json().catch(() => null)) as

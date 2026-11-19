@@ -75,12 +75,12 @@
 			<a
 				href={item.href}
 				class="flex flex-col items-center justify-center py-1.5 px-2 rounded-xl min-w-[56px] transition-all
-				{active ? 'text-primary font-semibold' : 'text-body-muted hover:text-body'}"
+				{active ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-body-muted hover:text-body'}"
 			>
 				<AppIcon name={item.icon} size={20} />
 				<span class="text-[10px] mt-1 tracking-tight">{item.label}</span>
 				{#if active}
-					<span class="w-1 h-1 rounded-full bg-primary mt-0.5"></span>
+					<span class="w-1 h-1 rounded-full bg-gradient-to-r from-primary to-burnt mt-0.5"></span>
 				{/if}
 			</a>
 		{/each}

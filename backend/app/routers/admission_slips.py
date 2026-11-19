@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime, timezone
+from io import BytesIO
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 from pydantic import BaseModel
 from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy.orm import Session
@@ -24,6 +26,7 @@ from app.models.workflow import (
     StudentCase,
 )
 from app.services.workflow import audit, notify
+from app.storage import PrivateStorageError, load_private_file, store_private_file
 
 router = APIRouter(prefix="/admission-slips", tags=["Admission Slips"])
 PRIVATE_SLIP_ROOT = Path(__file__).resolve().parents[2] / "private_admission_slips"
@@ -65,9 +68,8 @@ def _render_pdf(
     student_case: StudentCase,
     reference: str,
     issued_at: datetime,
-    target: Path,
     db: Session,
-) -> None:
+) -> bytes:
     image = Image.new("RGB", (850, 1100), "white")
     draw = ImageDraw.Draw(image)
     font = ImageFont.load_default()
@@ -86,8 +88,9 @@ def _render_pdf(
     draw.text((80, 550), f"Issued: {issued_at.astimezone().strftime('%Y-%m-%d %H:%M %Z')}", fill="black", font=font)
     draw.text((80, 700), "Issued by the Office of the Registrar.", fill="#283618", font=font)
     draw.text((80, 760), "This slip is an official record. Present it as directed by the school.", fill="black", font=font)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    image.save(target, format="PDF", resolution=150)
+    output = BytesIO()
+    image.save(output, format="PDF", resolution=150)
+    return output.getvalue()
 
 
 @router.get("/")
@@ -175,9 +178,17 @@ def issue_slip(
     slip.status = "issued"
     slip.issued_by = uuid.UUID(str(current_user["sub"]))
     slip.issued_at = issued_at
-    pdf_path = PRIVATE_SLIP_ROOT / f"{uuid.uuid4().hex}.pdf"
-    _render_pdf(student, student_case, reference, issued_at, pdf_path, db)
-    slip.pdf_path = str(pdf_path.resolve())
+    pdf_path = f"admission-slips/{student.id}/{uuid.uuid4().hex}.pdf"
+    pdf_content = _render_pdf(student, student_case, reference, issued_at, db)
+    try:
+        slip.pdf_path = store_private_file(
+            PRIVATE_SLIP_ROOT,
+            pdf_path,
+            pdf_content,
+            "application/pdf",
+        )
+    except PrivateStorageError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     db.add(slip)
     db.flush()
     notify(
@@ -213,7 +224,15 @@ def download_slip(
         raise HTTPException(status_code=403, detail="Students can only download their own Admission Slips.")
     if current_user.get("role") not in {"student", "registrar", "principal", "admin"}:
         raise HTTPException(status_code=403, detail="This Admission Slip is outside your authorized scope.")
-    path = Path(slip.pdf_path).resolve()
-    if path.parent != PRIVATE_SLIP_ROOT.resolve() or not path.is_file():
-        raise HTTPException(status_code=404, detail="Stored Admission Slip PDF is unavailable.")
-    return FileResponse(path, filename=f"{slip.reference_number}.pdf", media_type="application/pdf")
+    try:
+        content = load_private_file(PRIVATE_SLIP_ROOT, slip.pdf_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail="Stored Admission Slip PDF is unavailable.") from exc
+    except (PrivateStorageError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    filename = quote(f"{slip.reference_number}.pdf", safe="")
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename*=UTF-8''{filename}"},
+    )

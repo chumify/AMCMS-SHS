@@ -28,11 +28,12 @@
 	<title>Verify Email | AMCMS</title>
 </svelte:head>
 
-<main class="min-h-screen bg-cream flex flex-col items-center justify-center p-6 text-center">
-	<div class="bg-white max-w-md w-full rounded-3xl border border-surface-border shadow-modal p-8 space-y-5">
+<main class="auth-page">
+	<div class="auth-centered-card space-y-5">
 		<SchoolLogo size="lg" class="mx-auto" />
+		<p class="auth-eyebrow">AMCMS account security</p>
 		<h1 class="font-heading text-2xl font-bold text-deep-forest">Email Verification</h1>
 		<p class:error class="text-sm text-body-muted" role="status">{message}</p>
-		<a href="/login" class="btn btn-primary inline-block text-xs">Return to Sign In</a>
+		<a href="/login" class="btn btn-primary w-full text-sm">Return to Sign In</a>
 	</div>
 </main>

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -450,10 +451,27 @@ def request_document(
 ):
     student_case = _case_by_id(db, case_id)
     _authorize_case(student_case, current_user, db)
+    category = data.category.strip()
+    if not category:
+        raise HTTPException(status_code=422, detail="A document category is required.")
+    if student_case.guidance_endorsed_at is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="Additional requirements cannot be added after Guidance endorsement.",
+        )
+    existing_request = db.query(DocumentRequest).filter(
+        DocumentRequest.case_id == student_case.id,
+        func.lower(DocumentRequest.category) == category.lower(),
+    ).first()
+    if existing_request is not None:
+        raise HTTPException(
+            status_code=409,
+            detail=f"'{existing_request.category}' has already been requested for this case.",
+        )
     request = DocumentRequest(
         case_id=student_case.id,
         student_id=student_case.student_id,
-        category=data.category,
+        category=category,
         due_date=data.due_date.date() if data.due_date else None,
         requires_guidance_review=data.requires_guidance_review,
         is_required=data.is_required,
@@ -462,18 +480,19 @@ def request_document(
     db.add(request)
     notify(
         db, student_case.student_id, "document_requested",
-        f"A {data.category} document was requested for your attendance case.",
+        f"A {category} document was requested for your attendance case.",
         "case", student_case.id,
     )
     audit(
         db, uuid.UUID(str(current_user["sub"])), "document_requested",
-        "case", student_case.id, data.category,
+        "case", student_case.id, category,
     )
     db.commit()
     db.refresh(request)
     return {
         "id": str(request.id),
         "case_id": str(request.case_id),
+        "student_id": str(request.student_id),
         "category": request.category,
         "due_date": request.due_date.isoformat() if request.due_date else None,
         "requires_guidance_review": request.requires_guidance_review,

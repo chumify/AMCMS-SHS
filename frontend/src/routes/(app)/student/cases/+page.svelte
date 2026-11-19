@@ -8,8 +8,17 @@
 	import api from '$lib/services/api';
 	import type { DocumentRequest, WorkflowCase } from '$types/workflow';
 
+	interface AdmissionSlip {
+		id: string;
+		case_id: string;
+		reference_number: string | null;
+		status: string;
+		issued_at: string | null;
+	}
+
 	let cases = $state<WorkflowCase[]>([]);
 	let documentRequests = $state<DocumentRequest[]>([]);
+	let admissionSlips = $state<AdmissionSlip[]>([]);
 	let selectedFiles = $state<Record<string, File | undefined>>({});
 	let loading = $state(true);
 	let loadError = $state('');
@@ -18,17 +27,41 @@
 	async function loadData() {
 		loading = true;
 		loadError = '';
-		const [caseResponse, documentResponse] = await Promise.all([
+		const [caseResponse, documentResponse, slipResponse] = await Promise.all([
 			api.get<WorkflowCase[]>('/cases/'),
-			api.get<DocumentRequest[]>('/documents/')
+			api.get<DocumentRequest[]>('/documents/'),
+			api.get<AdmissionSlip[]>('/admission-slips/')
 		]);
-		if (caseResponse.error || documentResponse.error) {
-			loadError = caseResponse.error ?? documentResponse.error ?? 'Unable to load case information.';
+		if (caseResponse.error || documentResponse.error || slipResponse.error) {
+			loadError =
+				caseResponse.error ??
+				documentResponse.error ??
+				slipResponse.error ??
+				'Unable to load case information.';
 		} else {
 			cases = caseResponse.data ?? [];
 			documentRequests = documentResponse.data ?? [];
+			admissionSlips = slipResponse.data ?? [];
 		}
 		loading = false;
+	}
+
+	async function downloadSlip(slip: AdmissionSlip) {
+		const result = await api.download(`/admission-slips/${slip.id}/download`);
+		if (!result.data) {
+			addToast({
+				type: 'error',
+				title: 'Download failed',
+				message: result.error ?? 'Unable to download your Admission Slip.'
+			});
+			return;
+		}
+		const url = URL.createObjectURL(result.data);
+		const anchor = document.createElement('a');
+		anchor.href = url;
+		anchor.download = `${slip.reference_number ?? 'admission-slip'}.pdf`;
+		anchor.click();
+		URL.revokeObjectURL(url);
 	}
 
 	async function uploadDocument(request: DocumentRequest) {
@@ -76,6 +109,7 @@
 	{:else}
 		<div class="space-y-4">
 			{#each cases as studentCase (studentCase.id)}
+				{@const caseSlips = admissionSlips.filter((slip) => slip.case_id === studentCase.id)}
 				<Card title={`${studentCase.subject_name} · ${studentCase.class_name}`} subtitle={`${studentCase.absence_count} recorded absences · ${studentCase.academic_year}`}>
 					{#snippet headerActions()}
 						<Badge variant={studentCase.status === 'returned_for_correction' ? 'warning' : studentCase.status === 'closed' || studentCase.status === 'endorsed' ? 'success' : 'info'} size="sm">
@@ -106,6 +140,28 @@
 								{/each}
 							</div>
 						{/if}
+
+						<div class="space-y-2 border-t border-surface-border pt-3">
+							<h3 class="text-sm font-semibold text-deep-forest">Registrar Admission Slip</h3>
+							{#if caseSlips.length}
+								{#each caseSlips as slip (slip.id)}
+									<div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-surface-border p-3">
+										<div>
+											<p class="text-sm font-semibold">{slip.reference_number ?? 'Admission Slip'}</p>
+											<p class="text-xs text-body-muted">
+												{slip.status.replaceAll('_', ' ')}
+												{#if slip.issued_at} · Issued {new Date(slip.issued_at).toLocaleDateString()}{/if}
+											</p>
+										</div>
+										<Button size="sm" variant="outline" onclick={() => downloadSlip(slip)}>Download PDF</Button>
+									</div>
+								{/each}
+							{:else}
+								<p class="text-xs text-body-muted">
+									The Registrar will issue your slip after the required reviews and documents are complete.
+								</p>
+							{/if}
+						</div>
 
 						{#if documentRequests.some((request) => request.case_id === studentCase.id)}
 							<div class="space-y-3 border-t border-surface-border pt-3">

@@ -32,7 +32,7 @@
 	}
 </script>
 
-<div class="min-h-screen bg-cream flex">
+<div class="app-workspace min-h-screen bg-cream flex">
 	<!-- Desktop Sidebar -->
 	<Sidebar />
 
@@ -45,7 +45,7 @@
 		></div>
 		
 		<!-- Mobile Drawer Content -->
-		<div class="fixed top-0 bottom-0 left-0 z-50 w-72 bg-deep-forest text-cream flex flex-col lg:hidden animate-slide-in-right shadow-modal">
+		<div class="fixed top-0 bottom-0 left-0 z-50 w-72 bg-gradient-to-b from-deep-forest via-deep-forest to-deep-forest-800 text-cream flex flex-col lg:hidden animate-slide-in-right shadow-modal">
 			<div class="p-6 border-b border-white/10 flex items-center justify-between">
 				<div class="flex items-center gap-3">
 					<SchoolLogo size="md" />
@@ -72,22 +72,22 @@
 
 			<nav class="flex-1 overflow-y-auto px-4 py-3 space-y-1">
 				{#if $user?.role === 'student'}
-					<a href="/student/dashboard" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname === '/student/dashboard' ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="dashboard" size={18} /> Dashboard</a>
-					<a href="/student/attendance" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname === '/student/attendance' ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="calendar" size={18} /> Attendance Overview</a>
-					<a href="/student/attendance/history" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/history') ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="clipboard" size={18} /> Attendance History</a>
-					<a href="/student/appointments" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/appointments') ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="appointmentPeople" size={18} /> Appointments</a>
-					<a href="/student/cases" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/cases') ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="shield" size={18} /> Case & Interventions</a>
-					<a href="/student/notifications" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/notifications') ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="bell" size={18} /> Notifications</a>
-					<a href="/account/settings" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.startsWith('/account/settings') ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="user" size={18} /> Account Settings</a>
+					<a href="/student/dashboard" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname === '/student/dashboard' ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="dashboard" size={18} /> Dashboard</a>
+					<a href="/student/attendance" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname === '/student/attendance' ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="calendar" size={18} /> Attendance Overview</a>
+					<a href="/student/attendance/history" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/history') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="clipboard" size={18} /> Attendance History</a>
+					<a href="/student/appointments" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/appointments') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="appointmentPeople" size={18} /> Appointments</a>
+					<a href="/student/cases" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/cases') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="shield" size={18} /> Case & Interventions</a>
+					<a href="/student/notifications" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/notifications') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="bell" size={18} /> Notifications</a>
+					<a href="/account/settings" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.startsWith('/account/settings') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="user" size={18} /> Account Settings</a>
 				{:else if $user?.role === 'teacher'}
-					<a href="/teacher/dashboard" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname === '/teacher/dashboard' ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="dashboard" size={18} /> Dashboard</a>
-					<a href="/teacher/classes" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/classes') ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="book" size={18} /> Classes & Subjects</a>
-					<a href="/teacher/attendance" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname === '/teacher/attendance' ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="camera" size={18} /> QR Attendance Session</a>
-					<a href="/teacher/attendance/records" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/records') ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="notes" size={18} /> Attendance Records</a>
-					<a href="/teacher/referrals" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/referrals') ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="alert" size={18} /> Case Referrals</a>
-					<a href="/teacher/notifications" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/notifications') ? 'bg-primary text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="bell" size={18} /> Notifications</a>
+					<a href="/teacher/dashboard" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname === '/teacher/dashboard' ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="dashboard" size={18} /> Dashboard</a>
+					<a href="/teacher/classes" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/classes') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="book" size={18} /> Classes & Subjects</a>
+					<a href="/teacher/attendance" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname === '/teacher/attendance' ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="camera" size={18} /> QR Attendance Session</a>
+					<a href="/teacher/attendance/records" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/records') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="notes" size={18} /> Attendance Records</a>
+					<a href="/teacher/referrals" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/referrals') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="alert" size={18} /> Case Referrals</a>
+					<a href="/teacher/notifications" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {$page.url.pathname.includes('/notifications') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="bell" size={18} /> Notifications</a>
 				{:else}
-					<a href={`/${$user?.role || 'admin'}/dashboard`} onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm bg-primary text-white font-semibold"><AppIcon name="dashboard" size={18} /> Dashboard</a>
+					<a href={`/${$user?.role || 'admin'}/dashboard`} onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold"><AppIcon name="dashboard" size={18} /> Dashboard</a>
 				{/if}
 			</nav>
 

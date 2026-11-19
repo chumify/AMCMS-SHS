@@ -24,7 +24,8 @@
 	}: Props = $props();
 
 	const variantClasses = {
-		primary: 'bg-primary text-white hover:bg-primary-600 active:bg-primary-700 shadow-sm hover:shadow',
+		primary:
+			'bg-gradient-to-r from-primary-600 to-burnt text-white hover:from-primary-700 hover:to-burnt-700 active:from-primary-800 active:to-burnt-800 shadow-sm hover:shadow-md',
 		secondary: 'bg-sand/15 text-burnt hover:bg-sand/25 active:bg-sand/30',
 		outline: 'border border-surface-border bg-white text-body hover:bg-surface-secondary active:bg-surface-border',
 		ghost: 'text-body-muted hover:bg-surface-secondary hover:text-body active:bg-surface-border',

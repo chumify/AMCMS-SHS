@@ -55,6 +55,17 @@ export function setAuth(response: LoginResponse): void {
 	}
 }
 
+/** Replace tokens after a successful access-token refresh. */
+export function updateAuthTokens(access: string, refresh: string): void {
+	accessToken.set(access);
+	refreshToken.set(refresh);
+
+	if (typeof window !== 'undefined') {
+		localStorage.setItem('amcms_access_token', access);
+		localStorage.setItem('amcms_refresh_token', refresh);
+	}
+}
+
 /** Update the signed-in user's locally persisted profile fields. */
 export function updateCurrentUser(updates: Partial<User>): void {
 	user.update((currentUser) => {

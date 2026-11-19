@@ -63,78 +63,96 @@
 	<title>Password Recovery | AMCMS</title>
 </svelte:head>
 
-<div class="min-h-screen bg-cream flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-	<div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
-		<div class="mx-auto flex justify-center mb-4">
-			<SchoolLogo size="lg" />
-		</div>
-		<h1 class="font-heading text-2xl font-bold text-deep-forest">
-			{token ? 'Set a New Password' : 'Password Recovery'}
-		</h1>
-		<p class="mt-1 text-xs text-body-muted">
-			Central Luzon College of Science and Technology • Senior High School
-		</p>
-	</div>
-
-	<div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md px-4 sm:px-0">
-		<div class="bg-white py-8 px-6 sm:px-10 shadow-modal rounded-3xl border border-surface-border">
-			{#if token}
-				<form onsubmit={resetPassword} class="space-y-4">
-					<Input
-						label="New Password"
-						type="password"
-						autocomplete="new-password"
-						bind:value={newPassword}
-						required
-					/>
-					<Input
-						label="Confirm New Password"
-						type="password"
-						autocomplete="new-password"
-						bind:value={confirmPassword}
-						required
-					/>
-					<p class="text-xs text-body-muted">Use at least 12 characters.</p>
-					{#if error}
-						<p role="alert" class="p-3 rounded-xl bg-error-light text-error text-xs font-semibold">{error}</p>
-					{/if}
-					<Button type="submit" variant="primary" class="w-full py-2.5 text-xs font-semibold" {loading}>
-						Reset Password
-					</Button>
-				</form>
-			{:else if submitted}
-				<div class="text-center space-y-4">
-					<div class="w-12 h-12 rounded-full bg-success/20 text-success-dark flex items-center justify-center text-2xl mx-auto">
-						<AppIcon name="check" size={18} />
-					</div>
-					<h2 class="font-heading font-bold text-base text-deep-forest">Check Your Email</h2>
-					<p class="text-xs text-body-muted leading-relaxed">
-						If <strong class="text-deep-forest">{email}</strong> is the verified email on an active account,
-						a one-time password reset link will be sent.
-					</p>
-					<a href="/login" class="btn btn-primary w-full text-xs">Return to Sign In</a>
+<div class="auth-page">
+	<div class="auth-layout">
+		<aside class="auth-story">
+			<div class="auth-brand">
+				<div class="auth-brand-logo"><SchoolLogo size="md" /></div>
+				<div>
+					<p class="auth-brand-name">AMCMS PORTAL</p>
+					<p class="auth-brand-caption">CELTECH · SENIOR HIGH SCHOOL</p>
 				</div>
-			{:else}
-				<form onsubmit={requestReset} class="space-y-4">
-					<Input
-						label="Verified profile email"
-						type="email"
-						autocomplete="email"
-						bind:value={email}
-						required
-						helperText="Enter the email address saved and verified in your account settings."
-					/>
-					{#if error}
-						<p role="alert" class="p-3 rounded-xl bg-error-light text-error text-xs font-semibold">{error}</p>
-					{/if}
-					<Button type="submit" variant="primary" class="w-full py-2.5 text-xs font-semibold" {loading}>
-						Send Recovery Link
-					</Button>
-				</form>
-			{/if}
-			<div class="text-center pt-5">
-				<a href="/login" class="text-xs font-semibold text-primary hover:underline">← Back to Sign In</a>
 			</div>
-		</div>
+
+			<div class="auth-story-copy">
+				<p class="auth-eyebrow">Account support</p>
+				<h2 class="auth-story-title">A fresh start,<br /><span>when you need it.</span></h2>
+				<p class="auth-story-description">
+					Use your verified school email to securely regain access to your account.
+				</p>
+			</div>
+
+			<p class="auth-story-note"><span></span> Your account security always comes first.</p>
+		</aside>
+
+		<main class="auth-panel">
+			<div class="auth-panel-heading">
+				<p class="auth-eyebrow">Secure account recovery</p>
+				<h1 class="auth-panel-title">{token ? 'Set a new password' : 'Password recovery'}</h1>
+				<p class="auth-panel-description">
+					{token ? 'Choose a new password for your account.' : 'Enter the verified email address saved in your account.'}
+				</p>
+			</div>
+
+			<div class="auth-card">
+				{#if token}
+					<form onsubmit={resetPassword} class="space-y-4">
+						<Input
+							label="New Password"
+							type="password"
+							autocomplete="new-password"
+							bind:value={newPassword}
+							required
+						/>
+						<Input
+							label="Confirm New Password"
+							type="password"
+							autocomplete="new-password"
+							bind:value={confirmPassword}
+							required
+						/>
+						<p class="text-xs text-body-muted">Use at least 12 characters.</p>
+						{#if error}
+							<p role="alert" class="p-3 rounded-xl bg-error-light text-error text-xs font-semibold">{error}</p>
+						{/if}
+						<Button type="submit" variant="primary" class="w-full rounded-xl py-3 text-sm font-semibold" {loading}>
+							Reset Password
+						</Button>
+					</form>
+				{:else if submitted}
+					<div class="text-center space-y-4">
+						<div class="w-12 h-12 rounded-full bg-success/20 text-success-dark flex items-center justify-center text-2xl mx-auto">
+							<AppIcon name="check" size={18} />
+						</div>
+						<h2 class="font-heading font-bold text-base text-deep-forest">Check Your Email</h2>
+						<p class="text-xs text-body-muted leading-relaxed">
+							If <strong class="text-deep-forest">{email}</strong> is the verified email on an active account,
+							a one-time password reset link will be sent.
+						</p>
+						<a href="/login" class="btn btn-primary w-full text-xs">Return to Sign In</a>
+					</div>
+				{:else}
+					<form onsubmit={requestReset} class="space-y-4">
+						<Input
+							label="Verified profile email"
+							type="email"
+							autocomplete="email"
+							bind:value={email}
+							required
+							helperText="Enter the email address saved and verified in your account settings."
+						/>
+						{#if error}
+							<p role="alert" class="p-3 rounded-xl bg-error-light text-error text-xs font-semibold">{error}</p>
+						{/if}
+						<Button type="submit" variant="primary" class="w-full rounded-xl py-3 text-sm font-semibold" {loading}>
+							Send Recovery Link
+						</Button>
+					</form>
+				{/if}
+				<div class="text-center pt-5">
+					<a href="/login" class="text-xs font-semibold text-primary hover:underline underline-offset-2">← Back to Sign In</a>
+				</div>
+			</div>
+		</main>
 	</div>
 </div>

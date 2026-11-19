@@ -53,73 +53,91 @@
 	}
 </script>
 
-<div class="min-h-screen bg-cream flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
-	<div class="sm:mx-auto sm:w-full sm:max-w-md text-center">
-		<div class="mx-auto flex justify-center mb-4">
-			<SchoolLogo size="lg" />
-		</div>
-
-		<h1 class="font-heading text-2xl sm:text-3xl font-black text-deep-forest tracking-tight">
-			AMCMS Portal
-		</h1>
-		<p class="text-xs sm:text-sm text-body-muted mt-1 max-w-sm mx-auto">
-			Attendance Monitoring & Case Management System
-		</p>
-		<p class="text-[11px] font-bold text-primary tracking-wider uppercase mt-1">
-			Central Luzon College of Science and Technology
-		</p>
-	</div>
-
-	<div class="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
-		<div class="bg-white py-8 px-6 sm:px-10 shadow-modal rounded-3xl border border-surface-border">
-			<form class="space-y-4" onsubmit={handleLogin}>
-				<Input
-					label="Student ID / Account ID"
-					type="text"
-					placeholder="Enter your student or account ID"
-					autocomplete="username"
-					bind:value={identifier}
-					required
-				/>
-
-				<Input
-					label="Password"
-					type="password"
-					placeholder="••••••••"
-					autocomplete="current-password"
-					showPasswordToggle
-					bind:value={password}
-					required
-				/>
-
-				<p class="text-xs text-body-muted leading-relaxed">
-					Please review our
-					<button type="button" class="font-semibold text-primary underline" onclick={() => openLegalNotice('terms')}>Terms and Conditions</button>
-					and <button type="button" class="font-semibold text-primary underline" onclick={() => openLegalNotice('privacy')}>Privacy Policy</button>.
-				</p>
-
-				{#if error}
-					<div class="p-3 rounded-xl bg-error-light text-error text-xs font-semibold">
-						{error}
-					</div>
-				{/if}
-
-				<div class="flex justify-end text-xs">
-					<a href="/forgot-password" class="font-semibold text-burnt hover:underline">
-						Forgot password?
-					</a>
+<div class="auth-page">
+	<div class="auth-layout">
+		<aside class="auth-story">
+			<div class="auth-brand">
+				<div class="auth-brand-logo"><SchoolLogo size="md" /></div>
+				<div>
+					<p class="auth-brand-name">AMCMS PORTAL</p>
+					<p class="auth-brand-caption">CELTECH · SENIOR HIGH SCHOOL</p>
 				</div>
+			</div>
 
-				<Button type="submit" variant="primary" class="w-full py-3 text-sm font-bold" {loading}>
-					Sign In to Portal
-				</Button>
-			</form>
-		</div>
+			<div class="auth-story-copy">
+				<p class="auth-eyebrow">Attendance · Guidance · Growth</p>
+				<h2 class="auth-story-title">Stay connected.<br /><span>Stay on track.</span></h2>
+				<p class="auth-story-description">
+					One secure place for attendance, student support, and the people who help every learner thrive.
+				</p>
+			</div>
 
-		<!-- Footer note -->
-		<p class="text-center text-[11px] text-body-muted mt-6">
-			Senior High School Department • Academic Year 2026–2027
-		</p>
+			<p class="auth-story-note"><span></span> A calmer way to keep your school day moving.</p>
+		</aside>
+
+		<main class="auth-panel">
+			<div class="auth-panel-heading">
+				<p class="auth-eyebrow">Student &amp; Staff Portal</p>
+				<h1 class="auth-panel-title">Welcome back</h1>
+				<p class="auth-panel-description">Sign in with your school account to continue.</p>
+			</div>
+
+			<div class="auth-card">
+				<form class="space-y-4" onsubmit={handleLogin}>
+					<Input
+						label="Student ID / Account ID"
+						type="text"
+						placeholder="Enter your student or account ID"
+						autocomplete="username"
+						bind:value={identifier}
+						required
+					/>
+
+					<Input
+						label="Password"
+						type="password"
+						placeholder="••••••••"
+						autocomplete="current-password"
+						showPasswordToggle
+						bind:value={password}
+						required
+					/>
+
+					<p class="text-xs text-body-muted leading-relaxed">
+						Please review our
+						<button
+							type="button"
+							class="font-semibold text-primary underline underline-offset-2"
+							onclick={() => openLegalNotice('terms')}>Terms and Conditions</button
+						>
+						and
+						<button
+							type="button"
+							class="font-semibold text-primary underline underline-offset-2"
+							onclick={() => openLegalNotice('privacy')}>Privacy Policy</button
+						>.
+					</p>
+
+					{#if error}
+						<div class="p-3 rounded-xl bg-error-light text-error text-xs font-semibold">
+							{error}
+						</div>
+					{/if}
+
+					<div class="flex justify-end text-xs">
+						<a href="/forgot-password" class="font-semibold text-burnt hover:underline underline-offset-2">
+							Forgot password?
+						</a>
+					</div>
+
+					<Button type="submit" variant="primary" class="w-full rounded-xl py-3 text-sm font-bold" {loading}>
+						Sign In to Portal
+					</Button>
+				</form>
+			</div>
+
+			<p class="auth-footer">Senior High School Department <span aria-hidden="true">·</span> Academic Year 2026–2027</p>
+		</main>
 	</div>
 </div>
 

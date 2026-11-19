@@ -4,8 +4,8 @@
 	"description": "Attendance Monitoring and Case Management System - Central Luzon College of Science and Technology",
 	"start_url": "/",
 	"display": "standalone",
-	"background_color": "#FEFAE0",
-	"theme_color": "#283618",
+	"background_color": "#F8F6F2",
+	"theme_color": "#C4511A",
 	"orientation": "portrait-primary",
 	"categories": ["education", "productivity"],
 	"icons": [

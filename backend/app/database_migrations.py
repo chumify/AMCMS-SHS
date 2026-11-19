@@ -14,6 +14,7 @@ def upgrade_attendance_columns() -> None:
     additions = {
         "users": {
             "honorific": "VARCHAR(20) NULL",
+            "auth_user_id": "VARCHAR(36) NULL",
         },
         "attendance_sessions": {
             "class_section_id": column_type,
@@ -42,3 +43,10 @@ def upgrade_attendance_columns() -> None:
                             f"{column_name} {declaration}"
                         )
                     )
+        if inspector.has_table("users"):
+            connection.execute(
+                text(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS ix_users_auth_user_id "
+                    "ON users (auth_user_id)"
+                )
+            )

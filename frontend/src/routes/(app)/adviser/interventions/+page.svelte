@@ -179,9 +179,14 @@
 							<label class="block text-xs font-medium">
 								Request a supporting document
 								<div class="mt-1 flex gap-2">
-									<input bind:value={requestCategories[studentCase.id]} class="min-w-0 flex-1 rounded-xl border border-surface-border px-3 py-2" placeholder="e.g. Parent explanation letter" />
+									<input bind:value={requestCategories[studentCase.id]} list="supporting-document-types" class="min-w-0 flex-1 rounded-xl border border-surface-border px-3 py-2" placeholder="e.g. Medical Certificate" />
 									<Button variant="outline" size="sm" loading={busyAction === `request-${studentCase.id}`} onclick={() => requestDocument(studentCase)}>Request</Button>
 								</div>
+								<datalist id="supporting-document-types">
+									<option value="Medical Certificate"></option>
+									<option value="Parent/Guardian Explanation Letter"></option>
+									<option value="Other Supporting Document"></option>
+								</datalist>
 							</label>
 						</div>
 

@@ -4,12 +4,15 @@ from __future__ import annotations
 
 import uuid
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
+from gotrue.errors import AuthApiError
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.config import settings
+from app.database import get_db, get_supabase_admin
 from app.middleware.auth import get_current_user, require_role
 from app.models.user import Student, User
 from app.schemas.user import EmailUpdateRequest, UserResponse
@@ -102,6 +105,27 @@ def update_my_email(
     user.email = new_email
     if email_changed:
         user.email_verified = False
+        if settings.AUTH_PROVIDER == "supabase":
+            if not user.auth_user_id:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="This account is not linked to Supabase Auth.",
+                )
+            try:
+                get_supabase_admin().auth.admin.update_user_by_id(
+                    user.auth_user_id,
+                    {"email": new_email, "email_confirm": False},
+                )
+            except AuthApiError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Unable to update the Supabase Auth email.",
+                ) from exc
+            except httpx.HTTPError as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="Supabase Auth is temporarily unavailable.",
+                ) from exc
 
     try:
         if not user.email_verified:

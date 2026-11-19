@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from sqlalchemy import or_, text
 
+from app.config import settings
 from app.database import SessionLocal, engine
 from app.database_migrations import upgrade_attendance_columns
 from app.models.user import Base, Student, Teacher, User, UserRole
@@ -18,6 +19,7 @@ from app.models.workflow import (
     Subject,
     TeacherAssignment,
 )
+from app.services.supabase_auth import ensure_supabase_auth_user
 from app.utils.security import hash_password, verify_password
 
 DEMO_PASSWORD = "Password123!"
@@ -52,7 +54,7 @@ DEMO_ACCOUNTS = (
         "last_name": "Palenzuela",
         "honorific": "Prof.",
         "role": UserRole.adviser,
-        "adviser_section": "Grade 12 STEM Diamond",
+        "adviser_section": "Grade 12 STEM Alpha",
     },
     {
         "account_id": "REG-001",
@@ -199,20 +201,12 @@ def seed_demo_accounts() -> int:
             "Grade 12 STEM Alpha": db.query(ClassSection)
             .filter(ClassSection.name == "Grade 12 STEM Alpha")
             .first(),
-            "Grade 12 STEM Diamond": db.query(ClassSection)
-            .filter(ClassSection.name == "Grade 12 STEM Diamond")
-            .first(),
         }
         if sections["Grade 12 STEM Alpha"] is None:
             sections["Grade 12 STEM Alpha"] = ClassSection(
                 name="Grade 12 STEM Alpha", grade_level="12", strand="STEM", section="Alpha"
             )
             db.add(sections["Grade 12 STEM Alpha"])
-        if sections["Grade 12 STEM Diamond"] is None:
-            sections["Grade 12 STEM Diamond"] = ClassSection(
-                name="Grade 12 STEM Diamond", grade_level="12", strand="STEM", section="Diamond"
-            )
-            db.add(sections["Grade 12 STEM Diamond"])
         db.flush()
 
         subject_data = (
@@ -266,15 +260,14 @@ def seed_demo_accounts() -> int:
                     )
 
         adviser_user = users.get("ADV-001")
-        diamond_section = sections["Grade 12 STEM Diamond"]
         if adviser_user and not db.query(AdviserAssignment).filter(
             AdviserAssignment.adviser_id == adviser_user.id,
-            AdviserAssignment.class_section_id == diamond_section.id,
+            AdviserAssignment.class_section_id == sections["Grade 12 STEM Alpha"].id,
         ).first():
             db.add(
                 AdviserAssignment(
                     adviser_id=adviser_user.id,
-                    class_section_id=diamond_section.id,
+                    class_section_id=sections["Grade 12 STEM Alpha"].id,
                 )
             )
 
@@ -290,6 +283,17 @@ def seed_demo_accounts() -> int:
                 )
 
         db.commit()
+
+    if settings.AUTH_PROVIDER == "supabase":
+        account_ids = [item["account_id"] for item in DEMO_ACCOUNTS]
+        with SessionLocal() as db:
+            for account in db.query(User).filter(User.account_id.in_(account_ids)).all():
+                account.auth_user_id = ensure_supabase_auth_user(
+                    account.email,
+                    DEMO_PASSWORD,
+                    account.account_id,
+                )
+            db.commit()
 
     return created_count
 

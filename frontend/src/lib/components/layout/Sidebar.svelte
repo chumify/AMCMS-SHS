@@ -81,7 +81,7 @@
 	}
 </script>
 
-<aside class="hidden lg:flex flex-col w-64 bg-deep-forest text-cream h-screen sticky top-0 border-r border-deep-forest-800 z-30 select-none">
+<aside class="hidden lg:flex flex-col w-64 bg-gradient-to-b from-deep-forest via-deep-forest to-deep-forest-800 text-cream h-screen sticky top-0 border-r border-deep-forest-800 z-30 select-none">
 	<!-- Branding Header -->
 	<div class="p-5 border-b border-white/10 flex items-center gap-3">
 		<SchoolLogo size="md" />
@@ -107,7 +107,7 @@
 				href={item.href}
 				class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
 				{active 
-					? 'bg-primary text-white shadow-sm font-semibold' 
+					? 'bg-gradient-to-r from-primary-600 to-burnt text-white shadow-sm font-semibold'
 					: 'text-cream/75 hover:bg-white/10 hover:text-white'}"
 			>
 				<div class="flex items-center gap-3">

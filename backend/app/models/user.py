@@ -51,6 +51,12 @@ class User(Base):
         nullable=False,
         index=True,
     )
+    auth_user_id: Mapped[str | None] = mapped_column(
+        String(36),
+        unique=True,
+        nullable=True,
+        index=True,
+    )
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
