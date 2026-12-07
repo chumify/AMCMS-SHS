@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 
-const CACHE_NAME = 'amcms-v1';
+const CACHE_NAME = 'amcms-v2';
 const STATIC_ASSETS = [
 	'/',
 	'/manifest.json',

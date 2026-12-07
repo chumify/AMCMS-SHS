@@ -1,20 +1,59 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import AppIcon from '$components/ui/AppIcon.svelte';
 	import PageHeader from '$components/layout/PageHeader.svelte';
 	import Card from '$components/ui/Card.svelte';
 	import Button from '$components/ui/Button.svelte';
 	import { addToast } from '$stores/toast';
+	import {
+		buildReportQuery,
+		downloadReportFile,
+		getAttendanceReport,
+		type AttendanceReportResponse
+	} from '$lib/services/reports';
 
-	let month = $state('October 2026');
-	let section = $state('Grade 12 - STEM Diamond');
+	let month = $state('');
+	let section = $state('');
+	let report = $state<AttendanceReportResponse | null>(null);
+	let loading = $state(true);
+	let exporting = $state(false);
 
-	function generateSF2() {
+	async function loadOptions() {
+		loading = true;
+		const res = await getAttendanceReport();
+		if (res.data) {
+			report = res.data;
+			if (!section && res.data.sections.length > 0) {
+				section = res.data.sections[0];
+			}
+			if (!month && res.data.months.length > 0) {
+				month = res.data.months[0];
+			}
+		}
+		loading = false;
+	}
+
+	async function generateSF2(filterSection?: string, filterMonth?: string) {
+		exporting = true;
+		const qs = buildReportQuery({ class_name: filterSection, month: filterMonth });
+		const slug = (filterSection || 'all-sections').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+		const err = await downloadReportFile(`/reports/attendance/export${qs}`, `sf2-${slug}.csv`);
+		exporting = false;
+
+		if (err) {
+			addToast({ type: 'error', title: 'Export Failed', message: err });
+			return;
+		}
 		addToast({
 			type: 'success',
-			title: 'School Form 2 Generated',
-			message: `DepEd Form SF2 for ${section} (${month}) has been compiled and is ready for export.`
+			title: 'School Form 2 Exported',
+			message: `Downloaded attendance summary${filterSection ? ` for ${filterSection}` : ''}.`
 		});
 	}
+
+	onMount(() => {
+		void loadOptions();
+	});
 </script>
 
 <div class="space-y-6">
@@ -29,52 +68,65 @@
 				<div>
 					<label for="sf2-month" class="block font-semibold text-body mb-1">Select Month</label>
 					<select id="sf2-month" bind:value={month} class="w-full rounded-xl border border-surface-border p-2.5">
-						<option>October 2026</option>
-						<option>November 2026</option>
-						<option>September 2026</option>
+						<option value="">All Recorded Months</option>
+						{#each report?.months ?? [] as m (m)}
+							<option value={m}>{m}</option>
+						{/each}
 					</select>
 				</div>
 
 				<div>
 					<label for="sf2-section" class="block font-semibold text-body mb-1">Select Grade & Section</label>
 					<select id="sf2-section" bind:value={section} class="w-full rounded-xl border border-surface-border p-2.5">
-						<option>Grade 12 - STEM Diamond</option>
-						<option>Grade 12 - STEM Emerald</option>
-						<option>Grade 11 - ABM Topaz</option>
-						<option>Grade 11 - HUMSS Pearl</option>
+						<option value="">All Sections</option>
+						{#each report?.sections ?? [] as s (s)}
+							<option value={s}>{s}</option>
+						{/each}
 					</select>
 				</div>
 
 				<div class="p-3 rounded-xl bg-surface-secondary/70 space-y-1 text-body-muted">
 					<p>• Automatically applies 10-minute late thresholds</p>
 					<p>• Incorporates certified admission slips and excused absences</p>
-					<p>• Compliant with DepEd Order No. 54 s. 2016 standards</p>
+					<p>• Compiled from {report?.summary.total_sessions ?? 0} live attendance session(s)</p>
 				</div>
 
-				<Button variant="primary" class="w-full" onclick={generateSF2}>
-					<AppIcon name="download" size={18} /> Compile & Download Official SF2 (Excel / PDF)
+				<Button
+					variant="primary"
+					class="w-full"
+					disabled={loading || exporting}
+					onclick={() => generateSF2(section || undefined, month || undefined)}
+				>
+					<AppIcon name="download" size={18} /> Compile & Download Official SF2 (CSV)
 				</Button>
 			</div>
 		</Card>
 
-		<Card title="Quarterly Institutional Summaries" subtitle="Administrative archives">
+		<Card title="Departmental Attendance Archives" subtitle="Quick exports across all sections">
 			<div class="space-y-3 text-xs">
-				<div class="p-3.5 rounded-xl border border-surface-border flex justify-between items-center">
+				<div class="p-3.5 rounded-xl border border-surface-border flex justify-between items-center gap-3">
 					<div>
-						<h4 class="font-bold text-deep-forest">Q1 Attendance Master Summary</h4>
-						<p class="text-body-muted text-[10px]">All SHS Strands • Finalized Oct 2026</p>
+						<h4 class="font-bold text-deep-forest">All-Sections Attendance Master Summary</h4>
+						<p class="text-body-muted text-[10px]">
+							{report?.summary.total_records ?? 0} total records · {report?.summary.attendance_rate ?? 0}% overall rate
+						</p>
 					</div>
-					<Button variant="outline" size="sm">Export</Button>
+					<Button variant="outline" size="sm" disabled={exporting} onclick={() => generateSF2()}>
+						Export
+					</Button>
 				</div>
-				<div class="p-3.5 rounded-xl border border-surface-border flex justify-between items-center">
-					<div>
-						<h4 class="font-bold text-deep-forest">Chronic Absenteeism Annual Audit</h4>
-						<p class="text-body-muted text-[10px]">Intervention and Drop-out Prevention Records</p>
+				{#if month}
+					<div class="p-3.5 rounded-xl border border-surface-border flex justify-between items-center gap-3">
+						<div>
+							<h4 class="font-bold text-deep-forest">Monthly Attendance Export ({month})</h4>
+							<p class="text-body-muted text-[10px]">All SHS sections for {month}</p>
+						</div>
+						<Button variant="outline" size="sm" disabled={exporting} onclick={() => generateSF2(undefined, month)}>
+							Export
+						</Button>
 					</div>
-					<Button variant="outline" size="sm">Export</Button>
-				</div>
+				{/if}
 			</div>
 		</Card>
 	</div>
 </div>
-

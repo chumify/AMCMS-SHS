@@ -111,3 +111,8 @@ export function hasRole(...roles: UserRole[]): boolean {
 	if (!currentUser) return false;
 	return roles.includes(currentUser.role);
 }
+
+// Hydrate auth synchronously on client module load so child onMount hooks have the token ready.
+if (typeof window !== 'undefined') {
+	initAuth();
+}

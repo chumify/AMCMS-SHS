@@ -99,6 +99,12 @@
 	});
 </script>
 
-<AppShell>
-	{@render children()}
-</AppShell>
+{#if !$isAuthLoading && $user}
+	<AppShell>
+		{@render children()}
+	</AppShell>
+{:else}
+	<div class="min-h-screen bg-cream flex items-center justify-center">
+		<p class="text-sm font-medium text-body-muted">Loading workspace…</p>
+	</div>
+{/if}
