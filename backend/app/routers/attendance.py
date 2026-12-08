@@ -51,8 +51,9 @@ class ScanRequest(BaseModel):
 
 def _session_response(session: AttendanceSession, db: Session) -> dict:
     records = (
-        db.query(AttendanceRecord, User)
+        db.query(AttendanceRecord, User, Student)
         .join(User, User.id == AttendanceRecord.student_id)
+        .outerjoin(Student, Student.user_id == User.id)
         .filter(AttendanceRecord.session_id == session.id)
         .order_by(AttendanceRecord.timestamp.desc())
         .all()
@@ -69,11 +70,14 @@ def _session_response(session: AttendanceSession, db: Session) -> dict:
             {
                 "id": str(record.id),
                 "student_id": str(user.id),
+                "student_number": student.student_id_number if student else user.account_id,
                 "name": f"{user.honorific + ' ' if user.honorific else ''}{user.first_name} {user.last_name}",
+                "year_level": student.grade_level if student else None,
+                "section": student.section if student else None,
                 "time": record.timestamp.isoformat(),
                 "status": record.status,
             }
-            for record, user in records
+            for record, user, student in records
         ],
     }
 
@@ -298,6 +302,7 @@ def submit_scan(
     student = db.query(User).filter(User.id == qr_token.student_id, User.role == "student").first()
     if student is None or not student.is_active:
         raise HTTPException(status_code=400, detail="The QR does not belong to an active student.")
+    student_profile = db.query(Student).filter(Student.user_id == student.id).first()
 
     enrollment = (
         db.query(StudentEnrollment)
@@ -376,7 +381,10 @@ def submit_scan(
     return {
         "id": str(record.id),
         "student_id": str(student.id),
+        "student_number": student_profile.student_id_number if student_profile else student.account_id,
         "name": f"{student.first_name} {student.last_name}",
+        "year_level": student_profile.grade_level if student_profile else None,
+        "section": student_profile.section if student_profile else None,
         "subject_name": session.subject_name,
         "class_name": session.class_name,
         "teacher_id": str(session.teacher_id),
@@ -473,9 +481,10 @@ def get_records(
     ),
     db: Session = Depends(get_db),
 ):
-    query = db.query(AttendanceRecord, AttendanceSession, User).join(
+    query = db.query(AttendanceRecord, AttendanceSession, User, Student).join(
         AttendanceSession, AttendanceSession.id == AttendanceRecord.session_id
     ).join(User, User.id == AttendanceRecord.student_id)
+    query = query.outerjoin(Student, Student.user_id == User.id)
     if current_user.get("role") == "teacher":
         query = query.filter(
             AttendanceSession.teacher_id == uuid.UUID(str(current_user["sub"]))
@@ -495,7 +504,10 @@ def get_records(
             "id": str(record.id),
             "session_id": str(session.id),
             "student_id": str(student.id),
+            "student_number": student_profile.student_id_number if student_profile else student.account_id,
             "student_name": f"{student.honorific + ' ' if student.honorific else ''}{student.first_name} {student.last_name}",
+            "year_level": student_profile.grade_level if student_profile else None,
+            "section": student_profile.section if student_profile else None,
             "class_name": session.class_name,
             "subject_name": session.subject_name,
             "timestamp": record.timestamp.isoformat(),
@@ -504,7 +516,7 @@ def get_records(
             "recording_method": record.recording_method,
             "teacher_id": str(session.teacher_id),
         }
-        for record, session, student in rows
+        for record, session, student, student_profile in rows
     ]
 
 

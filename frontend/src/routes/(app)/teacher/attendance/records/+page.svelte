@@ -15,6 +15,11 @@
 	}
 
 	interface Attendee {
+		id: string;
+		student_number: string;
+		name: string;
+		year_level: string | null;
+		section: string | null;
 		status: string;
 	}
 
@@ -32,6 +37,7 @@
 	let classes = $state<TeachingClass[]>([]);
 	let sessions = $state<AttendanceSession[]>([]);
 	let selectedAssignmentKey = $state('');
+	let expandedSessionId = $state('');
 	let loading = $state(true);
 	let loadError = $state('');
 
@@ -136,6 +142,7 @@
 							<th class="px-4 py-3">Late</th>
 							<th class="px-4 py-3">Absences</th>
 							<th class="px-4 py-3 text-right">Attendance rate</th>
+							<th class="px-4 py-3 text-right">Students</th>
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-surface-border">
@@ -146,7 +153,51 @@
 								<td class="px-4 py-3 font-semibold text-warning-dark">{session.late}</td>
 								<td class="px-4 py-3 font-semibold text-error-dark">{session.absent}</td>
 								<td class="px-4 py-3 text-right"><Badge variant="primary" size="sm">{session.rate}%</Badge></td>
+								<td class="px-4 py-3 text-right">
+									<button
+										type="button"
+										class="rounded-lg px-3 py-1.5 text-xs font-medium text-body-muted transition-colors hover:bg-surface-secondary hover:text-body"
+										aria-expanded={expandedSessionId === session.id}
+										onclick={() => expandedSessionId = expandedSessionId === session.id ? '' : session.id}
+									>
+										{expandedSessionId === session.id ? 'Hide students' : `View ${session.attendees.length}`}
+									</button>
+								</td>
 							</tr>
+							{#if expandedSessionId === session.id}
+								<tr>
+									<td colspan="6" class="bg-surface-secondary/30 px-4 py-4">
+										<div class="overflow-x-auto rounded-lg border border-surface-border bg-white">
+											<table class="w-full text-left text-xs">
+												<thead class="border-b border-surface-border text-body-muted">
+													<tr>
+														<th class="px-3 py-2">Student number</th>
+														<th class="px-3 py-2">Student name</th>
+														<th class="px-3 py-2">Year &amp; section</th>
+														<th class="px-3 py-2">Status</th>
+													</tr>
+												</thead>
+												<tbody class="divide-y divide-surface-border">
+													{#each session.attendees as attendee (attendee.id)}
+														<tr>
+															<td class="px-3 py-2 font-mono">{attendee.student_number}</td>
+															<td class="px-3 py-2 font-semibold">{attendee.name}</td>
+															<td class="px-3 py-2">
+																{#if attendee.year_level || attendee.section}
+																	Grade {attendee.year_level ?? '—'} · {attendee.section ?? '—'}
+																{:else}
+																	—
+																{/if}
+															</td>
+															<td class="px-3 py-2 capitalize">{attendee.status}</td>
+														</tr>
+													{/each}
+												</tbody>
+											</table>
+										</div>
+									</td>
+								</tr>
+							{/if}
 						{/each}
 					</tbody>
 				</table>

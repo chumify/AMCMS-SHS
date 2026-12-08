@@ -32,7 +32,11 @@
 	<PageHeader
 		title="Attendance Referral Status"
 		subtitle="Referrals are created automatically when the second same-subject absence is finalized. A third absence creates a separate Principal escalation."
-	/>
+	>
+		{#snippet actions()}
+			<Button variant="outline" size="sm" onclick={loadCases}>Refresh</Button>
+		{/snippet}
+	</PageHeader>
 
 	{#if loadError}
 		<div role="alert" class="rounded-xl border border-error/30 bg-error/5 p-4 text-sm text-error-dark">
@@ -51,7 +55,9 @@
 				<table class="w-full text-left text-xs">
 					<thead class="border-b border-surface-border bg-surface-secondary/70 text-body-muted">
 						<tr>
+							<th class="px-4 py-3">Student number</th>
 							<th class="px-4 py-3">Student</th>
+							<th class="px-4 py-3">Year &amp; section</th>
 							<th class="px-4 py-3">Class / Subject</th>
 							<th class="px-4 py-3">Absences</th>
 							<th class="px-4 py-3">Adviser workflow status</th>
@@ -61,7 +67,15 @@
 					<tbody class="divide-y divide-surface-border">
 						{#each cases as studentCase (studentCase.id)}
 							<tr>
+								<td class="px-4 py-3 font-mono text-body-muted">{studentCase.student_number}</td>
 								<td class="px-4 py-3 font-semibold">{studentCase.student_name}</td>
+								<td class="px-4 py-3 text-body-muted">
+									{#if studentCase.year_level || studentCase.section}
+										Grade {studentCase.year_level ?? '—'} · {studentCase.section ?? '—'}
+									{:else}
+										—
+									{/if}
+								</td>
 								<td class="px-4 py-3">{studentCase.class_name} · {studentCase.subject_name}</td>
 								<td class="px-4 py-3 font-semibold">{studentCase.absence_count}</td>
 								<td class="px-4 py-3"><Badge variant={studentCase.status === 'forwarded_guidance' || studentCase.status === 'endorsed' ? 'success' : 'warning'} size="sm">{studentCase.status.replaceAll('_', ' ')}</Badge></td>

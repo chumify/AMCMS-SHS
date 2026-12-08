@@ -120,6 +120,14 @@ def evaluate_absence(
             "case",
             student_case.id,
         )
+        notify(
+            db,
+            session.teacher_id,
+            "absence_referral",
+            f"{student.first_name} {student.last_name} reached {absence_count} absences in {subject.name}; an adviser referral was created.",
+            "case",
+            student_case.id,
+        )
         if adviser_assignment:
             notify(
                 db,
@@ -152,6 +160,14 @@ def evaluate_absence(
                 student.id,
                 "principal_escalation",
                 f"You reached {absence_count} absences in {subject.name}. The case has been escalated to the Principal.",
+                "escalation",
+                escalation.id,
+            )
+            notify(
+                db,
+                session.teacher_id,
+                "principal_escalation",
+                f"{student.first_name} {student.last_name} reached {absence_count} absences in {subject.name}; the case was escalated.",
                 "escalation",
                 escalation.id,
             )

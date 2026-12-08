@@ -2,6 +2,9 @@ export interface WorkflowCase {
 	id: string;
 	student_id: string;
 	student_name: string;
+	student_number: string;
+	year_level: string | null;
+	section: string | null;
 	subject_name: string;
 	class_name: string;
 	academic_year: string;

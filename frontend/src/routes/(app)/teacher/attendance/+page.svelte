@@ -12,7 +12,10 @@
 	interface Attendee {
 		id: string;
 		student_id: string;
+		student_number: string;
 		name: string;
+		year_level: string | null;
+		section: string | null;
 		time: string;
 		status: string;
 	}
@@ -186,7 +189,9 @@
 							<table class="w-full text-left text-xs">
 								<thead class="bg-surface-secondary/70 border-b border-surface-border text-body-muted uppercase tracking-wider font-heading">
 									<tr>
+										<th class="px-4 py-3">Student number</th>
 										<th class="px-4 py-3">Student name</th>
+										<th class="px-4 py-3">Year &amp; section</th>
 										<th class="px-4 py-3">Time</th>
 										<th class="px-4 py-3 text-right">Status</th>
 									</tr>
@@ -194,7 +199,15 @@
 								<tbody class="divide-y divide-surface-border">
 									{#each session.attendees as attendee (attendee.id)}
 										<tr>
+											<td class="px-4 py-3 font-mono text-body-muted">{attendee.student_number}</td>
 											<td class="px-4 py-3 font-semibold text-deep-forest">{attendee.name}</td>
+											<td class="px-4 py-3 text-body-muted">
+												{#if attendee.year_level || attendee.section}
+													Grade {attendee.year_level ?? '—'} · {attendee.section ?? '—'}
+												{:else}
+													—
+												{/if}
+											</td>
 											<td class="px-4 py-3 text-body-muted font-mono">{formatTime(attendee.time)}</td>
 											<td class="px-4 py-3 text-right">
 												<Badge variant={attendee.status === 'late' ? 'warning' : 'success'} size="sm">

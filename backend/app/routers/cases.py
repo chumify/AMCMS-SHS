@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.middleware.auth import require_role
 from app.models.attendance import AttendanceRecord
-from app.models.user import User
+from app.models.user import Student, User
 from app.models.workflow import (
     AdviserAssignment,
     AdmissionSlip,
@@ -110,6 +110,7 @@ def _authorize_case(
 
 def _case_response(student_case: StudentCase, db: Session) -> dict:
     student = db.query(User).filter(User.id == student_case.student_id).first()
+    student_profile = db.query(Student).filter(Student.user_id == student_case.student_id).first()
     subject = db.query(Subject).filter(Subject.id == student_case.subject_id).first()
     section = db.query(ClassSection).filter(ClassSection.id == student_case.class_section_id).first()
     record = db.query(AttendanceRecord).filter(
@@ -129,6 +130,13 @@ def _case_response(student_case: StudentCase, db: Session) -> dict:
             f"{student.honorific + ' ' if student and student.honorific else ''}"
             f"{student.first_name} {student.last_name}" if student else "Unknown student"
         ),
+        "student_number": (
+            student_profile.student_id_number
+            if student_profile
+            else student.account_id if student else ""
+        ),
+        "year_level": student_profile.grade_level if student_profile else None,
+        "section": student_profile.section if student_profile else None,
         "subject_id": str(student_case.subject_id),
         "subject_name": subject.name if subject else "",
         "class_name": section.name if section else "",
@@ -268,6 +276,11 @@ def adviser_review(
         f"Your {db.query(Subject).filter(Subject.id == student_case.subject_id).first().name} referral was reviewed by the Class Adviser.",
         "case", student_case.id,
     )
+    notify(
+        db, student_case.teacher_id, "adviser_review",
+        f"The Class Adviser reviewed the referral for {student_case.absence_count} absences.",
+        "case", student_case.id,
+    )
     db.commit()
     return _case_response(student_case, db)
 
@@ -341,6 +354,11 @@ def guidance_review(
     notify(
         db, student_case.student_id, "guidance_review",
         "Guidance has reviewed your attendance referral.",
+        "case", student_case.id,
+    )
+    notify(
+        db, student_case.teacher_id, "guidance_review",
+        f"Guidance reviewed the attendance referral for {student_case.absence_count} absences.",
         "case", student_case.id,
     )
     db.commit()

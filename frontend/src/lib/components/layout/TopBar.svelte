@@ -24,12 +24,12 @@
 	}
 </script>
 
-<header class="sticky top-0 z-20 h-16 bg-white/80 backdrop-blur-md border-b border-surface-border px-4 lg:px-8 flex items-center justify-between">
+<header class="sticky top-0 z-20 h-16 bg-gradient-to-r from-deep-forest via-deep-forest to-deep-forest-800 backdrop-blur-md border-b border-white/10 px-4 lg:px-8 flex items-center justify-between">
 	<!-- Left: Mobile menu toggle & Breadcrumbs/Title -->
 	<div class="flex items-center gap-3">
 		<button
 			type="button"
-			class="lg:hidden p-2 rounded-xl text-deep-forest hover:bg-surface-secondary transition-colors"
+			class="lg:hidden p-2 rounded-xl text-cream hover:bg-white/10 transition-colors"
 			onclick={onToggleMobile}
 			aria-label="Toggle navigation menu"
 		>
@@ -39,7 +39,7 @@
 		</button>
 		<div class="lg:hidden flex items-center gap-2">
 			<SchoolLogo size="sm" />
-			<span class="font-heading font-bold text-sm text-deep-forest">AMCMS</span>
+			<span class="font-heading font-bold text-sm text-white">AMCMS</span>
 		</div>
 	</div>
 
@@ -49,7 +49,7 @@
 		{#if $user}
 			<a
 				href={`/${$user.role}/notifications`}
-				class="relative p-2 rounded-xl text-body hover:bg-surface-secondary transition-colors"
+				class="relative p-2 rounded-xl text-cream hover:bg-white/10 transition-colors"
 				aria-label="View notifications"
 			>
 				<AppIcon name="bell" size={20} />
@@ -65,17 +65,17 @@
 		<div class="relative">
 			<button
 				type="button"
-				class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-surface-secondary transition-colors"
+				class="flex items-center gap-2 p-1.5 rounded-xl hover:bg-white/10 transition-colors"
 				onclick={toggleDropdown}
 			>
-				<div class="w-8 h-8 rounded-full bg-deep-forest text-cream flex items-center justify-center text-xs font-heading font-bold border border-surface-border">
+				<div class="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center text-xs font-heading font-bold border border-white/20">
 					{$user?.first_name?.[0] || 'U'}{$user?.last_name?.[0] || ''}
 				</div>
 				<div class="hidden md:block text-left">
-					<p class="text-xs font-semibold text-deep-forest leading-tight">{$user?.first_name} {$user?.last_name}</p>
-					<p class="text-[10px] text-body-muted">{$user?.role ? ROLE_LABELS[$user.role] : ''}</p>
+					<p class="text-xs font-semibold text-white leading-tight">{$user?.first_name} {$user?.last_name}</p>
+					<p class="text-[10px] text-cream/70">{$user?.role ? ROLE_LABELS[$user.role] : ''}</p>
 				</div>
-				<span class="hidden md:block text-xs text-body-muted">▾</span>
+				<span class="hidden md:block text-xs text-cream/70">▾</span>
 			</button>
 
 			{#if dropdownOpen}

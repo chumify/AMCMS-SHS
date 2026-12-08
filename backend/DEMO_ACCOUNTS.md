@@ -51,7 +51,7 @@ Open `http://localhost:5173/login`. The backend stores local development data in
 Supabase/PostgreSQL is only needed when you want a hosted or shared database;
 configure `DATABASE_URL` in `backend\.env` for that deployment.
 
-## QR attendance flow
+## QR attendance flow`
 
 Teachers start an attendance session from **QR Attendance** and scan student
 codes using the device camera. Students generate their personal QR from the

@@ -76,6 +76,19 @@
 	let role = $derived($user?.role || 'student');
 	let navLinks = $derived(roleNavItems[role] || []);
 
+	function isActive(item: NavItem): boolean {
+		if (currentPath === item.href) return true;
+		if (item.href === `/${role}/dashboard` || !currentPath.startsWith(`${item.href}/`)) {
+			return false;
+		}
+
+		return !navLinks.some(
+			(candidate) =>
+				candidate.href.startsWith(`${item.href}/`) &&
+				(currentPath === candidate.href || currentPath.startsWith(`${candidate.href}/`))
+		);
+	}
+
 	function handleLogout() {
 		clearAuth();
 		goto('/login');
@@ -103,7 +116,7 @@
 	<!-- Navigation Menu -->
 	<nav class="flex-1 overflow-y-auto px-4 py-4 space-y-1.5 custom-scrollbar">
 		{#each navLinks as item}
-			{@const active = currentPath === item.href || (currentPath.startsWith(item.href) && item.href !== `/${role}/dashboard`)}
+			{@const active = isActive(item)}
 			<a
 				href={item.href}
 				class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200

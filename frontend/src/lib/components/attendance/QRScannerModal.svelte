@@ -9,7 +9,10 @@
 	interface AttendanceScanResult {
 		id: string;
 		student_id: string;
+		student_number: string;
 		name: string;
+		year_level: string | null;
+		section: string | null;
 		time: string;
 		status: string;
 	}
@@ -123,7 +126,13 @@
 			</div>
 			<div>
 				<h3 class="font-heading text-lg font-bold text-deep-forest">Attendance Recorded</h3>
-				<p class="text-sm text-body-muted mt-1">{attendanceResult.name}</p>
+				<p class="text-sm font-semibold text-deep-forest mt-1">{attendanceResult.name}</p>
+				<p class="text-xs text-body-muted mt-1">
+					{attendanceResult.student_number}
+					{#if attendanceResult.year_level || attendanceResult.section}
+						· Grade {attendanceResult.year_level ?? '—'} · {attendanceResult.section ?? '—'}
+					{/if}
+				</p>
 			</div>
 			<p class="text-xs text-body-muted">Ask the next student to generate or renew their personal QR.</p>
 			<div class="pt-2 flex gap-3">
