@@ -1,4 +1,5 @@
 import hashlib
+from datetime import datetime, timezone
 
 import pytest
 from fastapi import HTTPException
@@ -8,12 +9,15 @@ from sqlalchemy.orm import sessionmaker
 from app.models.attendance import AttendanceRecord, AttendanceSession, StudentQrToken
 from app.models.user import Base, Student, User, UserRole
 from app.models.workflow import (
+    AdviserAssignment,
     ClassSection,
+    StudentCase,
     StudentEnrollment,
     Subject,
     TeacherAssignment,
+    UserNotification,
 )
-from app.routers.attendance import ScanRequest, issue_student_qr, submit_scan
+from app.routers.attendance import ScanRequest, issue_student_qr, submit_scan, _finalize_session
 
 
 def make_db(tmp_path):
@@ -151,3 +155,44 @@ def test_teacher_scan_records_present_and_token_cannot_replay(tmp_path, monkeypa
             db,
         )
     assert replay.value.status_code == 400
+
+
+def test_finalize_absence_and_notify(tmp_path):
+    db = make_db(tmp_path)
+    student, teacher, session = make_attendance_fixture(db)
+
+    issue_student_qr({"sub": str(student.id), "role": "student"}, db)
+
+    _finalize_session(db, session, datetime.now(timezone.utc))
+
+    attendance_record = db.query(AttendanceRecord).filter(
+        AttendanceRecord.session_id == session.id,
+        AttendanceRecord.student_id == student.id,
+    ).one()
+    assert attendance_record.status == "absent"
+
+    notification = db.query(UserNotification).filter(
+        UserNotification.user_id == student.id,
+        UserNotification.message.like("%You were marked absent%"),
+    ).one()
+    assert notification is not None
+
+
+def test_session_close_creates_absence_and_notifications(tmp_path):
+    db = make_db(tmp_path)
+    student, teacher, session = make_attendance_fixture(db)
+
+    _finalize_session(db, session, datetime.now(timezone.utc))
+    db.commit()
+
+    absent = db.query(AttendanceRecord).filter(
+        AttendanceRecord.session_id == session.id,
+        AttendanceRecord.student_id == student.id,
+    ).one()
+    notifications = db.query(UserNotification).filter(
+        UserNotification.entity_id == str(absent.id)
+    ).all()
+
+    assert absent.status == "absent"
+    assert session.status == "closed"
+    assert {item.user_id for item in notifications} == {student.id, teacher.id}

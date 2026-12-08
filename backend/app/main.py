@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.database import engine
+from app.database import SessionLocal, engine
 from app.models.attendance import AttendanceRecord, AttendanceSession, StudentQrToken
 from app.models.user import Base
 from app.models import workflow as workflow_models
 from app.database_migrations import upgrade_attendance_columns
 from app.routers import all_routers
+from app.routers.attendance import _finalize_expired_sessions
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +32,10 @@ async def lifespan(app: FastAPI):
 
         created_count = seed_demo_accounts()
         logger.info("Local demo database ready; %s demo account(s) created", created_count)
+    
+    with SessionLocal() as db:
+        _finalize_expired_sessions(db, datetime.now(timezone.utc))
+    
     yield
     logger.info("AMCMS API shutting down")
 

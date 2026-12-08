@@ -112,6 +112,14 @@ def evaluate_absence(
         )
         db.add(student_case)
         db.flush()
+        notify(
+            db,
+            student.id,
+            "absence_referral",
+            f"You reached 2 absences in {subject.name}. Your case has been sent to the Class Adviser.",
+            "case",
+            student_case.id,
+        )
         if adviser_assignment:
             notify(
                 db,
@@ -139,23 +147,23 @@ def evaluate_absence(
             )
             db.add(escalation)
             db.flush()
-            for principal in db.query(User).filter(User.role == UserRole.principal, User.is_active):
+            notify(
+                db,
+                student.id,
+                "principal_escalation",
+                f"You reached {absence_count} absences in {subject.name}. The case has been escalated to the Principal.",
+                "escalation",
+                escalation.id,
+            )
+            for guidance_user in db.query(User).filter(User.role == UserRole.guidance, User.is_active):
                 notify(
                     db,
-                    principal.id,
+                    guidance_user.id,
                     "principal_escalation",
                     f"{student.first_name} {student.last_name} reached {absence_count} absences in {subject.name}.",
                     "escalation",
                     escalation.id,
                 )
-            notify(
-                db,
-                student_case.adviser_id,
-                "principal_escalation",
-                f"{student.first_name} {student.last_name}'s {subject.name} case reached the Principal's absence escalation threshold.",
-                "escalation",
-                escalation.id,
-            )
         else:
             escalation.absence_count = absence_count
 

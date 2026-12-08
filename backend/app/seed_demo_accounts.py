@@ -5,6 +5,8 @@ Run from the backend directory with: python -m app.seed_demo_accounts
 
 from __future__ import annotations
 
+import argparse
+
 from sqlalchemy import or_, text
 
 from app.config import settings
@@ -126,8 +128,8 @@ def ensure_account_id_schema() -> None:
         )
 
 
-def seed_demo_accounts() -> int:
-    """Insert missing demo users without resetting existing passwords."""
+def seed_demo_accounts(reset_demo_passwords: bool = False) -> int:
+    """Insert demo users and optionally reset demo passwords to the development default."""
     ensure_account_id_schema()
     created_count = 0
 
@@ -165,7 +167,8 @@ def seed_demo_accounts() -> int:
                 account.last_name = account_data["last_name"]
                 account.role = account_data["role"]
                 account.honorific = account_data.get("honorific")
-                if verify_password(DEMO_PASSWORD, account.password_hash):
+                if reset_demo_passwords or verify_password(DEMO_PASSWORD, account.password_hash):
+                    account.password_hash = hash_password(DEMO_PASSWORD)
                     account.must_change_password = True
 
             if "student" in account_data:
@@ -299,5 +302,12 @@ def seed_demo_accounts() -> int:
 
 
 if __name__ == "__main__":
-    count = seed_demo_accounts()
+    parser = argparse.ArgumentParser(description="Seed or repair AMCMS demo accounts")
+    parser.add_argument(
+        "--reset-demo-passwords",
+        action="store_true",
+        help="Reset every demo account to Password123! and require a password change",
+    )
+    args = parser.parse_args()
+    count = seed_demo_accounts(reset_demo_passwords=args.reset_demo_passwords)
     print(f"Demo account seed complete. {count} account(s) created.")

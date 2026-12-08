@@ -202,6 +202,7 @@ def list_sessions(
     ),
     db: Session = Depends(get_db),
 ):
+    _finalize_expired_sessions(db, datetime.now(timezone.utc))
     query = db.query(AttendanceSession)
     if current_user.get("role") == "teacher":
         query = query.filter(AttendanceSession.teacher_id == uuid.UUID(str(current_user["sub"])))
@@ -261,6 +262,7 @@ def submit_scan(
     db: Session = Depends(get_db),
 ):
     """Validate a student's current QR and record the teacher-scanned check-in."""
+    _finalize_expired_sessions(db, datetime.now(timezone.utc))
     teacher_id = uuid.UUID(str(current_user["sub"]))
     session = (
         db.query(AttendanceSession)
@@ -427,7 +429,41 @@ def _finalize_session(db: Session, session: AttendanceSession, closed_at: dateti
         )
         db.add(absent_record)
         db.flush()
+        notify(
+            db,
+            student.id,
+            "attendance_marked_absent",
+            f"You were marked absent in {session.class_name} - {subject.name}.",
+            "attendance_record",
+            absent_record.id,
+        )
+        notify(
+            db,
+            session.teacher_id,
+            "attendance_marked_absent",
+            f"{student.first_name} {student.last_name} was marked absent in {subject.name}.",
+            "attendance_record",
+            absent_record.id,
+        )
         evaluate_absence(db, absent_record, session, student, subject)
+
+
+def _finalize_expired_sessions(db: Session, now: datetime) -> None:
+    expired_sessions = (
+        db.query(AttendanceSession)
+        .filter(
+            AttendanceSession.status == "active",
+            AttendanceSession.scheduled_end_at.is_not(None),
+        )
+        .all()
+    )
+    changed = False
+    for session in expired_sessions:
+        if session.scheduled_end_at is not None and _utc(session.scheduled_end_at) <= now:
+            _finalize_session(db, session, now)
+            changed = True
+    if changed:
+        db.commit()
 
 
 @router.get("/records")
