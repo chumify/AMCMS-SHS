@@ -3,6 +3,13 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
 	plugins: [sveltekit()],
+	environments: {
+		client: {
+			resolve: {
+				conditions: ['browser', 'module', 'import', 'default']
+			}
+		}
+	},
 	server: {
 		port: 5173,
 		proxy: {

@@ -66,7 +66,7 @@
 				}
 			});
 			checkRBACPermission(
-				$page.url.pathname,
+				$page?.url?.pathname ?? '',
 				currentUser.role,
 				currentUser.must_change_password
 			);
@@ -89,9 +89,10 @@
 
 	// Reactively enforce RBAC when URL changes
 	$effect(() => {
-		if ($user && $page.url.pathname) {
+		const pathname = $page?.url?.pathname;
+		if ($user && pathname) {
 			checkRBACPermission(
-				$page.url.pathname,
+				pathname,
 				$user.role,
 				$user.must_change_password
 			);

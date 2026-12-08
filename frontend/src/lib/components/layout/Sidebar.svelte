@@ -72,6 +72,7 @@
 		]
 	};
 
+	let currentPath = $derived($page?.url?.pathname ?? '');
 	let role = $derived($user?.role || 'student');
 	let navLinks = $derived(roleNavItems[role] || []);
 
@@ -102,7 +103,7 @@
 	<!-- Navigation Menu -->
 	<nav class="flex-1 overflow-y-auto px-4 py-4 space-y-1.5 custom-scrollbar">
 		{#each navLinks as item}
-			{@const active = $page.url.pathname === item.href || ($page.url.pathname.startsWith(item.href) && item.href !== `/${role}/dashboard`)}
+			{@const active = currentPath === item.href || (currentPath.startsWith(item.href) && item.href !== `/${role}/dashboard`)}
 			<a
 				href={item.href}
 				class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
