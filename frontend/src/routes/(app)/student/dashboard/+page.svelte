@@ -15,6 +15,7 @@
 	interface StudentQrResponse {
 		qr_code: string;
 		expires_at: string;
+		expires_in_seconds: number;
 	}
 
 	interface AttendanceRow {
@@ -88,7 +89,7 @@
 
 		qrCode = response.data.qr_code;
 		qrExpiresAt = new Date(response.data.expires_at).getTime();
-		secondsRemaining = 600;
+		secondsRemaining = response.data.expires_in_seconds;
 	}
 
 	function formatRemainingTime(seconds: number) {

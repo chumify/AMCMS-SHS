@@ -94,13 +94,23 @@ def issue_student_qr(
     current_user: dict = Depends(require_role("student")),
     db: Session = Depends(get_db),
 ):
-    """Issue or manually renew a student's single-use QR, valid for 10 minutes."""
+    """Issue one active, single-use student QR credential."""
     student_id = uuid.UUID(str(current_user["sub"]))
+    student_profile = db.query(User).filter(
+        User.id == student_id,
+        User.role == "student",
+        User.is_active.is_(True),
+    ).first()
+    if student_profile is None:
+        raise HTTPException(status_code=403, detail="A valid active student account is required.")
+
     now = datetime.now(timezone.utc)
-    db.query(StudentQrToken).filter(
+    active_qrs = db.query(StudentQrToken).filter(
         StudentQrToken.student_id == student_id,
         StudentQrToken.used_at.is_(None),
-    ).update({"used_at": now}, synchronize_session=False)
+    ).all()
+    for active_qr in active_qrs:
+        active_qr.used_at = now
 
     raw_token = generate_session_token()
     expires_at = now + QR_LIFETIME
@@ -115,6 +125,7 @@ def issue_student_qr(
     return {
         "qr_code": generate_qr_code(f"AMCMS:{raw_token}"),
         "expires_at": expires_at.isoformat(),
+        "expires_in_seconds": int(QR_LIFETIME.total_seconds()),
     }
 
 
@@ -304,10 +315,24 @@ def submit_scan(
             detail="This student is not enrolled in the selected class and subject.",
         )
 
+    existing_record = db.query(AttendanceRecord).filter(
+        AttendanceRecord.session_id == session.id,
+        AttendanceRecord.student_id == student.id,
+    ).first()
+    if existing_record is not None:
+        raise HTTPException(
+            status_code=409,
+            detail="This student is already recorded for the active class session.",
+        )
+
+    late_reference = (
+        _utc(session.scheduled_start_at)
+        if session.scheduled_start_at is not None
+        else _utc(session.created_at)
+    )
     attendance_status = (
         "late"
-        if now
-        > _utc(session.created_at) + timedelta(minutes=settings.LATE_THRESHOLD_MINUTES)
+        if now > late_reference + timedelta(minutes=settings.LATE_THRESHOLD_MINUTES)
         else "present"
     )
     try:
