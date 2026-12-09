@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     APP_BASE_URL: str = "http://localhost:5173"
 
     # SMTP email delivery (required for email verification and password recovery)
+    EMAIL_PROVIDER: Literal["smtp", "resend"] = "smtp"
+    RESEND_API_KEY: str = ""
+    RESEND_FROM_EMAIL: str = ""
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
     SMTP_USERNAME: str = ""

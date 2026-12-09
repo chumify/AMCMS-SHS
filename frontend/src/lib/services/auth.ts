@@ -8,6 +8,7 @@ import type {
 	User
 } from '$types/auth';
 import { setAuth, clearAuth } from '$stores/auth';
+import { getSupabaseClient } from '$lib/supabaseClient';
 
 export const authService = {
 	/** Login with a student/account ID and password */
@@ -27,7 +28,32 @@ export const authService = {
 	/** Logout the current user */
 	async logout() {
 		const result = await api.post('/auth/logout');
+		const supabase = getSupabaseClient();
+		if (supabase) {
+			const { error } = await supabase.auth.signOut();
+			if (error) console.warn('Could not close the Supabase session:', error.message);
+		}
 		clearAuth();
+		return result;
+	},
+
+	async signInWithGoogle() {
+		const supabase = getSupabaseClient();
+		if (!supabase) return 'Google sign-in is not configured. Contact the system administrator.';
+
+		const { error } = await supabase.auth.signInWithOAuth({
+			provider: 'google',
+			options: { redirectTo: `${window.location.origin}/auth/callback` }
+		});
+		return error?.message ?? null;
+	},
+
+	async exchangeGoogleSession(accessToken: string) {
+		const result = await api.post<LoginResponse>(
+			'/auth/google',
+			{ body: { access_token: accessToken }, skipAuth: true }
+		);
+		if (result.data) setAuth(result.data);
 		return result;
 	},
 

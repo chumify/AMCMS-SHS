@@ -21,6 +21,10 @@ class LoginRequest(BaseModel):
         return val.strip() if val else ""
 
 
+class GoogleOAuthExchangeRequest(BaseModel):
+    access_token: str = Field(min_length=1)
+
+
 class TokenResponse(BaseModel):
     """Response returned after successful authentication."""
 

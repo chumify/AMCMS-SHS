@@ -19,6 +19,7 @@ from app.models.user import AuthActionToken, Student, User
 from app.schemas.auth import (
     ChangePasswordRequest,
     EmailTokenRequest,
+    GoogleOAuthExchangeRequest,
     LoginRequest,
     PasswordResetConfirmRequest,
     PasswordResetRequest,
@@ -124,6 +125,88 @@ def login(
     return TokenResponse(
         access_token=access_token,
         refresh_token=refresh_token,
+        token_type="bearer",
+        user=UserResponse.model_validate(user),
+    )
+
+
+@router.post("/google", response_model=TokenResponse)
+def exchange_google_token(
+    credentials: GoogleOAuthExchangeRequest,
+    db: Session = Depends(get_db),
+):
+    """Validate a Google Supabase identity and issue an AMCMS session."""
+    if not settings.SUPABASE_URL or not settings.SUPABASE_KEY:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google sign-in is not configured on the server.",
+        )
+
+    try:
+        auth_response = get_supabase().auth.get_user(credentials.access_token)
+    except AuthApiError as exc:
+        if exc.status in {400, 401, 403}:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Google sign-in session is invalid or expired.",
+            ) from exc
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase Auth is temporarily unavailable.",
+        ) from exc
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Supabase Auth is temporarily unavailable.",
+        ) from exc
+
+    auth_user = auth_response.user if auth_response else None
+    if auth_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Google sign-in session is invalid or expired.",
+        )
+
+    app_metadata = auth_user.app_metadata or {}
+    if app_metadata.get("provider") != "google":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Sign in with a Google account to continue.",
+        )
+    if not auth_user.email or not auth_user.email_confirmed_at:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Your Google account must have a verified email address.",
+        )
+
+    user = (
+        db.query(User)
+        .filter(func.lower(User.email) == auth_user.email.strip().lower())
+        .with_for_update()
+        .first()
+    )
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="No active AMCMS account is linked to this Google email. Contact your school administrator.",
+        )
+
+    auth_user_id = str(auth_user.id)
+    if user.auth_user_id and user.auth_user_id != auth_user_id:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="This AMCMS account is linked to a different Google identity.",
+        )
+
+    user.auth_user_id = auth_user_id
+    user.email_verified = True
+    user.must_change_password = False
+    db.commit()
+
+    token_data = {"sub": str(user.id), "email": user.email, "role": user.role.value}
+    return TokenResponse(
+        access_token=create_access_token(token_data),
+        refresh_token=create_refresh_token(token_data),
         token_type="bearer",
         user=UserResponse.model_validate(user),
     )

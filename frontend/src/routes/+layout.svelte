@@ -3,12 +3,38 @@
 	import { dev } from '$app/environment';
 	import { onMount } from 'svelte';
 	import { initAuth } from '$stores/auth';
+	import { supabaseAuthLoading, supabaseAuthUser } from '$stores/auth';
+	import { getSupabaseClient } from '$lib/supabaseClient';
 	import ToastContainer from '$components/ui/ToastContainer.svelte';
 
 	let { children } = $props();
 
 	onMount(() => {
 		initAuth();
+		let unsubscribe = () => {};
+		let active = true;
+		const supabase = getSupabaseClient();
+
+		if (supabase) {
+			const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+				supabaseAuthUser.set(session?.user ?? null);
+				supabaseAuthLoading.set(false);
+			});
+			unsubscribe = () => data.subscription.unsubscribe();
+			void supabase.auth.getSession().then(({ data: sessionData, error }) => {
+				if (!active) return;
+				if (error) console.warn('Could not restore Supabase session:', error.message);
+				supabaseAuthUser.set(sessionData.session?.user ?? null);
+				supabaseAuthLoading.set(false);
+			}).catch(() => {
+				if (!active) return;
+				supabaseAuthUser.set(null);
+				supabaseAuthLoading.set(false);
+			});
+		} else {
+			supabaseAuthUser.set(null);
+			supabaseAuthLoading.set(false);
+		}
 
 		if ('serviceWorker' in navigator) {
 			if (dev) {
@@ -27,6 +53,11 @@
 				});
 			}
 		}
+
+		return () => {
+			active = false;
+			unsubscribe();
+		};
 	});
 </script>
 

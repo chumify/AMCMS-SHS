@@ -17,11 +17,15 @@ Each account still using the initial password is required to change it after
 sign-in. New accounts start with an unverified profile email; users can enter
 and verify an email under **Account Settings** before password recovery.
 
-Email verification and password recovery require SMTP configuration in
-`backend/.env`. Copy `.env.example` to `.env`, then set `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`,
-`SMTP_USE_TLS` or `SMTP_USE_SSL`, and `APP_BASE_URL` to match your mail
-provider and frontend address. The application reports an error if mail
+Email verification and password recovery require an email provider configured
+in `backend/.env`. For Resend, set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`,
+and `RESEND_FROM_EMAIL` to an address on a domain verified in Resend. Keep the
+API key server-side. Resend can deliver to users on any email domain. Set
+`APP_BASE_URL` to the frontend address so verification links return to AMCMS.
+
+Alternatively, set `EMAIL_PROVIDER=smtp` and configure `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, and
+`SMTP_USE_TLS` or `SMTP_USE_SSL`. The application reports an error if mail
 delivery is unavailable rather than pretending a message was sent.
 
 Sign in on the frontend using a student ID or account ID and the initial

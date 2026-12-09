@@ -10,6 +10,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
 from urllib.parse import urlencode
 
+import httpx
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -26,6 +27,10 @@ TOKEN_LIFETIMES = {
 
 def send_account_email(recipient: str, subject: str, text_body: str, html_body: str) -> None:
     """Deliver an account email or raise a clear service error."""
+    if settings.EMAIL_PROVIDER == "resend":
+        _send_resend_email(recipient, subject, text_body, html_body)
+        return
+
     if not settings.SMTP_HOST or not settings.SMTP_FROM_EMAIL:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -53,6 +58,41 @@ def send_account_email(recipient: str, subject: str, text_body: str, html_body: 
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Could not deliver email. Check the SMTP configuration and try again.",
+        ) from exc
+
+
+def _send_resend_email(recipient: str, subject: str, text_body: str, html_body: str) -> None:
+    if not settings.RESEND_API_KEY or not settings.RESEND_FROM_EMAIL:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Email delivery is not configured. Configure Resend to continue.",
+        )
+
+    try:
+        response = httpx.post(
+            "https://api.resend.com/emails",
+            headers={"Authorization": f"Bearer {settings.RESEND_API_KEY}"},
+            json={
+                "from": settings.RESEND_FROM_EMAIL,
+                "to": [recipient],
+                "subject": subject,
+                "text": text_body,
+                "html": html_body,
+            },
+            timeout=15,
+        )
+        response.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        logger.warning("Resend email delivery returned HTTP %s", exc.response.status_code)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not deliver email. Check the Resend API key and sender domain.",
+        ) from exc
+    except httpx.RequestError as exc:
+        logger.warning("Resend email delivery failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Could not reach the email provider. Try again later.",
         ) from exc
 
 

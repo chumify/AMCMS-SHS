@@ -1,4 +1,5 @@
 import { writable, derived, get } from 'svelte/store';
+import type { User as SupabaseUser } from '@supabase/supabase-js';
 import type { User, UserRole, LoginResponse } from '$types/auth';
 
 // ---- State ----
@@ -6,6 +7,12 @@ export const user = writable<User | null>(null);
 export const accessToken = writable<string | null>(null);
 export const refreshToken = writable<string | null>(null);
 export const isAuthLoading = writable<boolean>(true);
+export const supabaseAuthUser = writable<SupabaseUser | null>(null);
+export const supabaseAuthLoading = writable<boolean>(true);
+export const supabaseEmailVerified = derived(
+	supabaseAuthUser,
+	($supabaseAuthUser) => Boolean($supabaseAuthUser?.email_confirmed_at)
+);
 
 // ---- Derived ----
 export const isAuthenticated = derived(user, ($user) => $user !== null);

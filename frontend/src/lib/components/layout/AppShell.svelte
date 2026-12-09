@@ -3,7 +3,8 @@
 	import Sidebar from './Sidebar.svelte';
 	import TopBar from './TopBar.svelte';
 	import MobileNav from './MobileNav.svelte';
-	import { user, clearAuth } from '$stores/auth';
+	import { user } from '$stores/auth';
+	import authService from '$services/auth';
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { ROLE_LABELS } from '$constants/index';
@@ -27,8 +28,8 @@
 		mobileDrawerOpen = false;
 	}
 
-	function handleLogout() {
-		clearAuth();
+	async function handleLogout() {
+		await authService.logout();
 		goto('/login');
 	}
 </script>
