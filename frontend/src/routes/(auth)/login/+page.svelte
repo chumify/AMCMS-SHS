@@ -12,7 +12,6 @@
 	let identifier = $state('');
 	let password = $state('');
 	let loading = $state(false);
-	let googleLoading = $state(false);
 	let error = $state('');
 	let legalModalOpen = $state(false);
 	let legalNotice = $state<'terms' | 'privacy'>('terms');
@@ -53,18 +52,6 @@
 		}
 	}
 
-	async function handleGoogleLogin() {
-		googleLoading = true;
-		error = '';
-		try {
-			const signInError = await authService.signInWithGoogle();
-			if (signInError) error = signInError;
-		} catch (err) {
-			error = err instanceof Error ? err.message : 'Google sign-in could not be started.';
-		} finally {
-			googleLoading = false;
-		}
-	}
 </script>
 
 <div class="auth-page">
@@ -148,23 +135,6 @@
 						Sign In to Portal
 					</Button>
 
-					<div class="flex items-center gap-3 text-xs text-body-muted" aria-hidden="true">
-						<span class="h-px flex-1 bg-surface-border"></span>
-						<span>or continue with</span>
-						<span class="h-px flex-1 bg-surface-border"></span>
-					</div>
-
-					<Button
-						type="button"
-						variant="outline"
-						class="w-full rounded-xl py-3 text-sm font-bold"
-						disabled={loading}
-						loading={googleLoading}
-						onclick={handleGoogleLogin}
-					>
-						<span aria-hidden="true" class="font-bold text-base">G</span>
-						Sign in with Google
-					</Button>
 				</form>
 			</div>
 
