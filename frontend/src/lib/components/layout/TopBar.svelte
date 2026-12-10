@@ -29,6 +29,7 @@
 	<div class="flex items-center gap-3">
 		<button
 			type="button"
+			data-guide-href="/account/settings"
 			class="lg:hidden p-2 rounded-xl text-cream hover:bg-white/10 transition-colors"
 			onclick={onToggleMobile}
 			aria-label="Toggle navigation menu"

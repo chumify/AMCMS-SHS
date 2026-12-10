@@ -4,79 +4,15 @@
 	import { goto } from '$app/navigation';
 	import type { UserRole } from '$types/auth';
 	import { ROLE_LABELS } from '$constants/index';
+	import { roleNavItems } from '$lib/constants/portalNavigation';
 	import SchoolLogo from '$components/ui/SchoolLogo.svelte';
 	import AppIcon from '$components/ui/AppIcon.svelte';
-
-	interface NavItem {
-		label: string;
-		href: string;
-		icon: string;
-		badge?: number;
-	}
-
-	const roleNavItems: Record<UserRole, NavItem[]> = {
-		student: [
-			{ label: 'Dashboard', href: '/student/dashboard', icon: 'dashboard' },
-			{ label: 'Attendance', href: '/student/attendance', icon: 'calendar' },
-			{ label: 'History', href: '/student/attendance/history', icon: 'clipboard' },
-			{ label: 'Appointments', href: '/student/appointments', icon: 'appointmentPeople' },
-			{ label: 'Interventions', href: '/student/cases', icon: 'shield' },
-			{ label: 'Notifications', href: '/student/notifications', icon: 'bell' },
-			{ label: 'Account Settings', href: '/account/settings', icon: 'user' }
-		],
-		teacher: [
-			{ label: 'Dashboard', href: '/teacher/dashboard', icon: 'dashboard' },
-			{ label: 'Classes & Subjects', href: '/teacher/classes', icon: 'book' },
-			{ label: 'QR Attendance', href: '/teacher/attendance', icon: 'camera' },
-			{ label: 'Attendance Records', href: '/teacher/attendance/records', icon: 'notes' },
-			{ label: 'Case Referrals', href: '/teacher/referrals', icon: 'alert' },
-			{ label: 'Notifications', href: '/teacher/notifications', icon: 'bell' }
-		],
-		adviser: [
-			{ label: 'Dashboard', href: '/adviser/dashboard', icon: 'dashboard' },
-			{ label: 'My Class', href: '/adviser/class', icon: 'users' },
-			{ label: 'Attendance Overview', href: '/adviser/attendance', icon: 'trend' },
-			{ label: 'Student Monitoring', href: '/adviser/monitoring', icon: 'monitor' },
-			{ label: 'Interventions', href: '/adviser/interventions', icon: 'shield' },
-			{ label: 'Notifications', href: '/adviser/notifications', icon: 'bell' }
-		],
-		registrar: [
-			{ label: 'Dashboard', href: '/registrar/dashboard', icon: 'dashboard' },
-			{ label: 'Student Records', href: '/registrar/students', icon: 'student' },
-			{ label: 'Attendance Logs', href: '/registrar/attendance', icon: 'clipboard' },
-			{ label: 'Admission Slips', href: '/registrar/admission-slips', icon: 'ticket' },
-			{ label: 'Official Reports', href: '/registrar/reports', icon: 'report' },
-			{ label: 'Notifications', href: '/registrar/notifications', icon: 'bell' }
-		],
-		guidance: [
-			{ label: 'Dashboard', href: '/guidance/dashboard', icon: 'dashboard' },
-			{ label: 'Case Management', href: '/guidance/cases', icon: 'folder' },
-			{ label: 'Intervention Records', href: '/guidance/interventions', icon: 'logs' },
-			{ label: 'Appointments', href: '/guidance/appointments', icon: 'appointment' },
-			{ label: 'Follow-ups', href: '/guidance/follow-ups', icon: 'search' },
-			{ label: 'Notifications', href: '/guidance/notifications', icon: 'bell' }
-		],
-		principal: [
-			{ label: 'Dashboard', href: '/principal/dashboard', icon: 'dashboard' },
-			{ label: 'Attendance Statistics', href: '/principal/attendance', icon: 'trend' },
-			{ label: 'Student Monitoring', href: '/principal/monitoring', icon: 'eye' },
-			{ label: 'Intervention Overview', href: '/principal/interventions', icon: 'shield' },
-			{ label: 'Reports & Analytics', href: '/principal/reports', icon: 'report' }
-		],
-		admin: [
-			{ label: 'Dashboard', href: '/admin/dashboard', icon: 'dashboard' },
-			{ label: 'User Management', href: '/admin/users', icon: 'users' },
-			{ label: 'Account Controls', href: '/admin/accounts', icon: 'lock' },
-			{ label: 'System Config', href: '/admin/configuration', icon: 'settings' },
-			{ label: 'Audit Logs', href: '/admin/audit-logs', icon: 'logs' }
-		]
-	};
 
 	let currentPath = $derived($page?.url?.pathname ?? '');
 	let role = $derived($user?.role || 'student');
 	let navLinks = $derived(roleNavItems[role] || []);
 
-	function isActive(item: NavItem): boolean {
+	function isActive(item: (typeof roleNavItems)[UserRole][number]): boolean {
 		if (currentPath === item.href) return true;
 		if (item.href === `/${role}/dashboard` || !currentPath.startsWith(`${item.href}/`)) {
 			return false;
@@ -119,6 +55,7 @@
 			{@const active = isActive(item)}
 			<a
 				href={item.href}
+				data-guide-href={item.href}
 				class="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200
 				{active 
 					? 'bg-gradient-to-r from-primary-600 to-burnt text-white shadow-sm font-semibold'

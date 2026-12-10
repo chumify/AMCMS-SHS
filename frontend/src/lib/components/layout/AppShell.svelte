@@ -8,17 +8,29 @@
 	import { page } from '$app/stores';
 	import { goto } from '$app/navigation';
 	import { ROLE_LABELS } from '$constants/index';
+	import { roleNavItems } from '$lib/constants/portalNavigation';
 	import SchoolLogo from '$components/ui/SchoolLogo.svelte';
 	import AppIcon from '$components/ui/AppIcon.svelte';
+	import PortalGuide from './PortalGuide.svelte';
 
 	interface Props {
 		children?: Snippet;
+		guideOpen?: boolean;
 	}
 
-	let { children }: Props = $props();
+	let { children, guideOpen = $bindable(false) }: Props = $props();
 
 	let mobileDrawerOpen = $state(false);
 	let currentPath = $derived($page?.url?.pathname ?? '');
+	let navLinks = $derived(roleNavItems[$user?.role ?? 'student']);
+
+	$effect(() => {
+		if (guideOpen && typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches) {
+			mobileDrawerOpen = true;
+		} else if (!guideOpen) {
+			mobileDrawerOpen = false;
+		}
+	});
 
 	function toggleMobileDrawer() {
 		mobileDrawerOpen = !mobileDrawerOpen;
@@ -34,7 +46,7 @@
 	}
 </script>
 
-<div class="app-workspace min-h-screen bg-cream flex">
+<div class="app-workspace min-h-screen bg-cream flex" inert={guideOpen}>
 	<!-- Desktop Sidebar -->
 	<Sidebar />
 
@@ -73,24 +85,17 @@
 			</div>
 
 			<nav class="flex-1 overflow-y-auto px-4 py-3 space-y-1">
-				{#if $user?.role === 'student'}
-					<a href="/student/dashboard" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath === '/student/dashboard' ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="dashboard" size={18} /> Dashboard</a>
-					<a href="/student/attendance" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath === '/student/attendance' ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="calendar" size={18} /> Attendance Overview</a>
-					<a href="/student/attendance/history" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath.includes('/history') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="clipboard" size={18} /> Attendance History</a>
-					<a href="/student/appointments" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath.includes('/appointments') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="appointmentPeople" size={18} /> Appointments</a>
-					<a href="/student/cases" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath.includes('/cases') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="shield" size={18} /> Case & Interventions</a>
-					<a href="/student/notifications" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath.includes('/notifications') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="bell" size={18} /> Notifications</a>
-					<a href="/account/settings" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath.startsWith('/account/settings') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="user" size={18} /> Account Settings</a>
-				{:else if $user?.role === 'teacher'}
-					<a href="/teacher/dashboard" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath === '/teacher/dashboard' ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="dashboard" size={18} /> Dashboard</a>
-					<a href="/teacher/classes" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath.includes('/classes') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="book" size={18} /> Classes & Subjects</a>
-					<a href="/teacher/attendance" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath === '/teacher/attendance' ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="camera" size={18} /> QR Attendance Session</a>
-					<a href="/teacher/attendance/records" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath.includes('/records') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="notes" size={18} /> Attendance Records</a>
-					<a href="/teacher/referrals" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath.includes('/referrals') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="alert" size={18} /> Case Referrals</a>
-					<a href="/teacher/notifications" onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath.includes('/notifications') ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"><AppIcon name="bell" size={18} /> Notifications</a>
-				{:else}
-					<a href={`/${$user?.role || 'admin'}/dashboard`} onclick={closeMobileDrawer} class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold"><AppIcon name="dashboard" size={18} /> Dashboard</a>
-				{/if}
+				{#each navLinks as item}
+					<a
+						href={item.href}
+						data-guide-href={item.href}
+						onclick={closeMobileDrawer}
+						class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm {currentPath === item.href ? 'bg-gradient-to-r from-primary-600 to-burnt text-white font-semibold' : 'text-cream/75 hover:bg-white/10'}"
+					>
+						<AppIcon name={item.icon} size={18} />
+						{item.label}
+					</a>
+				{/each}
 			</nav>
 
 			<div class="p-4 border-t border-white/10">
@@ -118,3 +123,5 @@
 	<!-- Mobile Bottom Navigation -->
 	<MobileNav />
 </div>
+
+<PortalGuide bind:open={guideOpen} role={$user?.role ?? 'student'} />

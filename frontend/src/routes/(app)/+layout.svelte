@@ -3,13 +3,19 @@
 	import { onMount } from 'svelte';
 	import { get } from 'svelte/store';
 	import { page } from '$app/stores';
-	import { isAuthLoading, user, getDashboardPath } from '$stores/auth';
+	import {
+		isAuthLoading,
+		user,
+		getDashboardPath,
+		portalGuidePending
+	} from '$stores/auth';
 	import { addToast } from '$stores/toast';
 	import { loadNotifications } from '$stores/notifications';
 	import { goto } from '$app/navigation';
 	import type { UserRole } from '$types/auth';
 
 	let { children } = $props();
+	let guideOpen = $state(false);
 
 	const validRoles: UserRole[] = [
 		'student',
@@ -98,10 +104,17 @@
 			);
 		}
 	});
+
+	$effect(() => {
+		if ($user && !$user.must_change_password && $portalGuidePending) {
+			guideOpen = true;
+			portalGuidePending.set(false);
+		}
+	});
 </script>
 
 {#if !$isAuthLoading && $user}
-	<AppShell>
+	<AppShell bind:guideOpen>
 		{@render children()}
 	</AppShell>
 {:else}

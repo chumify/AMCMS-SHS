@@ -74,6 +74,7 @@
 			{@const active = ($page?.url?.pathname ?? '') === item.href}
 			<a
 				href={item.href}
+				data-guide-href={item.href}
 				class="flex flex-col items-center justify-center py-1.5 px-2 rounded-xl min-w-[56px] transition-all
 				{active ? 'bg-primary-50 text-primary-700 font-semibold' : 'text-body-muted hover:text-body'}"
 			>

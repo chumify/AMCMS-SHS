@@ -4,6 +4,7 @@ import type { User, UserRole, LoginResponse } from '$types/auth';
 
 // ---- State ----
 export const user = writable<User | null>(null);
+export const portalGuidePending = writable(false);
 export const accessToken = writable<string | null>(null);
 export const refreshToken = writable<string | null>(null);
 export const isAuthLoading = writable<boolean>(true);
@@ -54,6 +55,7 @@ export function setAuth(response: LoginResponse): void {
 	accessToken.set(response.access_token);
 	refreshToken.set(response.refresh_token);
 	user.set(response.user);
+	portalGuidePending.set(true);
 
 	if (typeof window !== 'undefined') {
 		localStorage.setItem('amcms_access_token', response.access_token);
@@ -90,6 +92,7 @@ export function clearAuth(): void {
 	accessToken.set(null);
 	refreshToken.set(null);
 	user.set(null);
+	portalGuidePending.set(false);
 
 	if (typeof window !== 'undefined') {
 		localStorage.removeItem('amcms_access_token');
