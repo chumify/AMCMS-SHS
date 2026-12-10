@@ -16,6 +16,9 @@ def upgrade_attendance_columns() -> None:
             "honorific": "VARCHAR(20) NULL",
             "auth_user_id": "VARCHAR(36) NULL",
         },
+        "auth_action_tokens": {
+            "attempt_count": "INTEGER NOT NULL DEFAULT 0",
+        },
         "attendance_sessions": {
             "class_section_id": column_type,
             "subject_id": column_type,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import uuid
 from datetime import datetime, timezone
 
@@ -18,6 +19,7 @@ from app.middleware.auth import get_current_user
 from app.models.user import AuthActionToken, Student, User
 from app.schemas.auth import (
     ChangePasswordRequest,
+    EmailCodeRequest,
     EmailTokenRequest,
     GoogleOAuthExchangeRequest,
     LoginRequest,
@@ -26,7 +28,12 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.schemas.user import UserResponse
-from app.utils.email import find_valid_account_token, issue_account_token
+from app.utils.email import (
+    EMAIL_CODE_MAX_ATTEMPTS,
+    _email_code_hash,
+    find_valid_account_token,
+    issue_account_token,
+)
 from app.utils.jwt import create_access_token, create_refresh_token, verify_token
 from app.utils.security import hash_password, verify_password
 
@@ -288,22 +295,100 @@ def confirm_password_reset(
 
 @router.post("/email-verification/confirm")
 def confirm_email_verification(
+    request: EmailCodeRequest,
+    current_user: dict = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Verify the signed-in user's profile email using its one-time code."""
+    user = db.query(User).filter(User.id == uuid.UUID(current_user["sub"])).first()
+    if user is None or not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This verification code is invalid or expired. Request a new code from account settings.",
+        )
+
+    now = datetime.now(timezone.utc)
+    token_record = (
+        db.query(AuthActionToken)
+        .filter(
+            AuthActionToken.user_id == user.id,
+            AuthActionToken.purpose == "email_verification",
+            AuthActionToken.used_at.is_(None),
+            AuthActionToken.expires_at > now,
+        )
+        .order_by(AuthActionToken.created_at.desc())
+        .with_for_update()
+        .first()
+    )
+    if token_record is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This verification code is invalid or expired. Request a new code from account settings.",
+        )
+
+    if token_record.attempt_count >= EMAIL_CODE_MAX_ATTEMPTS:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This verification code has expired after too many attempts. Request a new code.",
+        )
+
+    expected_hash = _email_code_hash(request.code, user.id)
+    if not hmac.compare_digest(token_record.token_hash, expected_hash):
+        token_record.attempt_count += 1
+        if token_record.attempt_count >= EMAIL_CODE_MAX_ATTEMPTS:
+            token_record.used_at = now
+        db.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="The verification code is incorrect. Check the code and try again.",
+        )
+
+    if settings.AUTH_PROVIDER == "supabase":
+        if not user.auth_user_id:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="This account is not linked to Supabase Auth.",
+            )
+        try:
+            get_supabase_admin().auth.admin.update_user_by_id(
+                user.auth_user_id,
+                {"email": user.email, "email_confirm": True},
+            )
+        except AuthApiError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Unable to verify the Supabase Auth email.",
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Supabase Auth is temporarily unavailable.",
+            ) from exc
+
+    user.email_verified = True
+    token_record.used_at = now
+    db.commit()
+    return {"message": "Email verified successfully."}
+
+
+@router.post("/email-verification/confirm-link")
+def confirm_email_verification_link(
     request: EmailTokenRequest,
     db: Session = Depends(get_db),
 ):
-    """Verify the profile email using its single-use confirmation link."""
+    """Accept previously issued verification links during the OTP transition."""
     token_record = find_valid_account_token(db, request.token, "email_verification")
     if token_record is None:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This email verification link is invalid or expired. Request another from account settings.",
+            detail="This email verification link is invalid or expired. Request a new code from account settings.",
         )
 
     user = db.query(User).filter(User.id == token_record.user_id).first()
     if user is None or not user.is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="This email verification link is invalid or expired. Request another from account settings.",
+            detail="This email verification link is invalid or expired. Request a new code from account settings.",
         )
 
     if settings.AUTH_PROVIDER == "supabase":

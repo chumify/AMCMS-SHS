@@ -113,6 +113,7 @@ async def get_current_user(
     allowed_while_changing_password = {
         ("POST", "/api/auth/change-password"),
         ("POST", "/api/auth/logout"),
+        ("POST", "/api/auth/email-verification/confirm"),
         ("GET", "/api/users/me"),
         ("PUT", "/api/users/me/email"),
     }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -14,9 +15,9 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db, get_supabase_admin
 from app.middleware.auth import get_current_user, require_role
-from app.models.user import Student, User
+from app.models.user import AuthActionToken, Student, User
 from app.schemas.user import EmailUpdateRequest, UserResponse
-from app.utils.email import issue_account_token
+from app.utils.email import EMAIL_CODE_RESEND_SECONDS, issue_account_token
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
@@ -101,6 +102,24 @@ def update_my_email(
             status_code=status.HTTP_409_CONFLICT,
             detail="That email address is already associated with another account.",
         )
+
+    if email_changed or not user.email_verified:
+        resend_cutoff = datetime.now(timezone.utc) - timedelta(seconds=EMAIL_CODE_RESEND_SECONDS)
+        recent_code = (
+            db.query(AuthActionToken)
+            .filter(
+                AuthActionToken.user_id == user.id,
+                AuthActionToken.purpose == "email_verification",
+                AuthActionToken.used_at.is_(None),
+                AuthActionToken.created_at > resend_cutoff,
+            )
+            .first()
+        )
+        if recent_code:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail="A verification code was sent recently. Wait one minute before requesting another.",
+            )
 
     user.email = new_email
     if email_changed:

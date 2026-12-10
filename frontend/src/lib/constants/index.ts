@@ -77,7 +77,7 @@ export const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
 export const LATE_THRESHOLD_MINUTES = 10;
 
 /** QR code expiry in minutes */
-export const QR_EXPIRY_MINUTES = 30;
+export const QR_EXPIRY_MINUTES = 10;
 
 /** Application name */
 export const APP_NAME = 'AMCMS';

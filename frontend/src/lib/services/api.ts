@@ -1,6 +1,6 @@
 import { get } from 'svelte/store';
 import { env } from '$env/dynamic/public';
-import { accessToken, clearAuth, refreshToken, updateAuthTokens } from '$stores/auth';
+import { accessToken, clearAuth, refreshToken, updateAuthTokens, user } from '$stores/auth';
 import { addToast } from '$stores/toast';
 
 const API_BASE = env.PUBLIC_API_BASE_URL?.replace(/\/$/, '') || '/api';
@@ -21,6 +21,35 @@ interface ApiResponse<T> {
 }
 
 let refreshInFlight: Promise<boolean> | null = null;
+const getResponseCache = new Map<string, ApiResponse<unknown>>();
+const getRequestsInFlight = new Map<string, Promise<ApiResponse<unknown>>>();
+let cacheGeneration = 0;
+let activeUserId: string | null | undefined;
+let activeAccessToken: string | null | undefined;
+
+function invalidateApiCache(): void {
+	cacheGeneration += 1;
+	getResponseCache.clear();
+	getRequestsInFlight.clear();
+}
+
+user.subscribe((currentUser) => {
+	const nextUserId = currentUser?.id ?? null;
+	if (activeUserId !== undefined && activeUserId !== nextUserId) invalidateApiCache();
+	activeUserId = nextUserId;
+});
+
+accessToken.subscribe((token) => {
+	if (activeAccessToken !== undefined && activeAccessToken !== token) invalidateApiCache();
+	activeAccessToken = token;
+});
+
+function cloneApiResponse<T>(response: ApiResponse<T>): ApiResponse<T> {
+	return {
+		...response,
+		data: response.data === null ? null : structuredClone(response.data)
+	};
+}
 
 async function refreshAccessToken(): Promise<boolean> {
 	const currentRefreshToken = get(refreshToken);
@@ -65,6 +94,44 @@ function buildQueryString(params?: Record<string, string | number | boolean | un
 
 /** Core API request function */
 async function request<T>(
+	method: HttpMethod,
+	endpoint: string,
+	options: ApiOptions = {}
+): Promise<ApiResponse<T>> {
+	const { params, headers: customHeaders, skipAuth = false } = options;
+	const url = `${API_BASE}${endpoint}${buildQueryString(params)}`;
+	const shouldCache = method === 'GET' && typeof window !== 'undefined';
+	const cacheKey = `${get(user)?.id ?? 'anonymous'}:${skipAuth ? 'public' : 'private'}:${url}:${JSON.stringify(customHeaders ?? {})}`;
+
+	if (shouldCache) {
+		const cached = getResponseCache.get(cacheKey);
+		if (cached) return cloneApiResponse(cached as ApiResponse<T>);
+
+		const pending = getRequestsInFlight.get(cacheKey);
+		if (pending) return cloneApiResponse((await pending) as ApiResponse<T>);
+
+		const generation = cacheGeneration;
+		const pendingRequest = performRequest<T>(method, endpoint, options);
+		getRequestsInFlight.set(cacheKey, pendingRequest as Promise<ApiResponse<unknown>>);
+		try {
+			const response = await pendingRequest;
+			if (response.error === null && generation === cacheGeneration) {
+				getResponseCache.set(cacheKey, cloneApiResponse(response));
+			}
+			return response;
+		} finally {
+			if (getRequestsInFlight.get(cacheKey) === pendingRequest) {
+				getRequestsInFlight.delete(cacheKey);
+			}
+		}
+	}
+
+	const response = await performRequest<T>(method, endpoint, options);
+	if (method !== 'GET' && response.error === null) invalidateApiCache();
+	return response;
+}
+
+async function performRequest<T>(
 	method: HttpMethod,
 	endpoint: string,
 	options: ApiOptions = {}
@@ -138,6 +205,7 @@ export const api = {
 	put: <T>(endpoint: string, options?: ApiOptions) => request<T>('PUT', endpoint, options),
 	patch: <T>(endpoint: string, options?: ApiOptions) => request<T>('PATCH', endpoint, options),
 	delete: <T>(endpoint: string, options?: ApiOptions) => request<T>('DELETE', endpoint, options),
+	invalidateCache: invalidateApiCache,
 	download: async (endpoint: string): Promise<ApiResponse<Blob>> => {
 		const token = get(accessToken);
 		try {

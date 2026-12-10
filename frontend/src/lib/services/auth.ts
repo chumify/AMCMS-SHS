@@ -76,8 +76,14 @@ export const authService = {
 		});
 	},
 
-	async verifyEmail(token: string) {
+	async verifyEmail(code: string) {
 		return api.post<{ message: string }>('/auth/email-verification/confirm', {
+			body: { code }
+		});
+	},
+
+	async verifyEmailLink(token: string) {
+		return api.post<{ message: string }>('/auth/email-verification/confirm-link', {
 			body: { token },
 			skipAuth: true
 		});

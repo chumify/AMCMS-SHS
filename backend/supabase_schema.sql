@@ -52,6 +52,7 @@ create table auth_action_tokens (
   token_hash varchar(64) not null unique,
   purpose varchar(32) not null,
   expires_at timestamptz not null,
+  attempt_count integer not null default 0,
   used_at timestamptz,
   created_at timestamptz not null default now()
 );

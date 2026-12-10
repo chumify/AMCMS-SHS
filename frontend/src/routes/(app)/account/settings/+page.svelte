@@ -13,9 +13,12 @@
 	let newPassword = $state('');
 	let confirmPassword = $state('');
 	let emailSaving = $state(false);
+	let verificationCode = $state('');
+	let verificationSaving = $state(false);
 	let passwordSaving = $state(false);
 	let emailMessage = $state('');
 	let emailError = $state('');
+	let verificationError = $state('');
 	let passwordError = $state('');
 	let passwordRequired = $state(false);
 
@@ -44,6 +47,37 @@
 		} finally {
 			emailSaving = false;
 		}
+	}
+
+	async function verifyEmail(event: Event) {
+		event.preventDefault();
+		verificationError = '';
+		emailMessage = '';
+		const code = verificationCode.replace(/\D/g, '');
+		if (code.length !== 6) {
+			verificationError = 'Enter the six-digit code from your email.';
+			return;
+		}
+		verificationSaving = true;
+		try {
+			const result = await authService.verifyEmail(code);
+			if (result.error) {
+				verificationError = result.error;
+				return;
+			}
+			verificationCode = '';
+			updateCurrentUser({ email_verified: true });
+			emailMessage = result.data?.message ?? 'Email verified successfully.';
+		} finally {
+			verificationSaving = false;
+		}
+	}
+
+	function handleVerificationCodeInput(event: Event) {
+		const codeInput = event.currentTarget as HTMLInputElement;
+		const digitsOnly = codeInput.value.replace(/\D/g, '').slice(0, 6);
+		codeInput.value = digitsOnly;
+		verificationCode = digitsOnly;
 	}
 
 	async function changePassword(event: Event) {
@@ -121,6 +155,32 @@
 					Save and Send Verification
 				</Button>
 			</form>
+			{#if !$user?.email_verified}
+				<form onsubmit={verifyEmail} class="mt-5 space-y-4 border-t border-surface-border pt-5">
+					<label for="email-verification-code" class="block text-sm font-medium text-body">
+						Email verification code
+					</label>
+					<input
+						id="email-verification-code"
+						name="code"
+						type="text"
+						inputmode="numeric"
+						autocomplete="one-time-code"
+						placeholder="000000"
+						maxlength="12"
+						value={verificationCode}
+						oninput={handleVerificationCodeInput}
+						required
+						class="w-full rounded-xl border border-surface-border bg-white px-4 py-2.5 font-mono text-lg tracking-[0.3em] text-body placeholder:text-body-muted/50 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+					/>
+					{#if verificationError}
+						<p role="alert" class="text-sm text-error">{verificationError}</p>
+					{/if}
+					<Button type="submit" variant="primary" class="w-full" loading={verificationSaving}>
+						Verify Email
+					</Button>
+				</form>
+			{/if}
 		</Card>
 
 		<Card title="Change Password" subtitle="Use a unique password only you know">

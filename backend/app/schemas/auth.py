@@ -52,3 +52,7 @@ class PasswordResetConfirmRequest(BaseModel):
 
 class EmailTokenRequest(BaseModel):
     token: str
+
+
+class EmailCodeRequest(BaseModel):
+    code: str = Field(pattern=r"^[0-9]{6}$")

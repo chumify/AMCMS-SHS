@@ -14,7 +14,7 @@
 			return;
 		}
 
-		const result = await authService.verifyEmail(token);
+		const result = await authService.verifyEmailLink(token);
 		if (result.error) {
 			message = result.error;
 			error = true;

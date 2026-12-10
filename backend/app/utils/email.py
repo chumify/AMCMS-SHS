@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import secrets
 import smtplib
@@ -20,9 +21,11 @@ from app.models.user import AuthActionToken, User
 logger = logging.getLogger(__name__)
 
 TOKEN_LIFETIMES = {
-    "email_verification": timedelta(hours=24),
+    "email_verification": timedelta(minutes=10),
     "password_reset": timedelta(minutes=30),
 }
+EMAIL_CODE_MAX_ATTEMPTS = 5
+EMAIL_CODE_RESEND_SECONDS = 60
 
 
 def send_account_email(recipient: str, subject: str, text_body: str, html_body: str) -> None:
@@ -107,10 +110,14 @@ def issue_account_token(
     user: User,
     purpose: str,
 ) -> str:
-    """Store a hash of a random token and deliver its one-time link."""
+    """Store a hash of a one-time email code or password-reset token and deliver it."""
     lifetime = TOKEN_LIFETIMES[purpose]
-    raw_token = secrets.token_urlsafe(32)
-    token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+    if purpose == "email_verification":
+        raw_token = f"{secrets.randbelow(1_000_000):06d}"
+        token_hash = _email_code_hash(raw_token, user.id)
+    else:
+        raw_token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
     expires_at = datetime.now(timezone.utc) + lifetime
 
     db.query(AuthActionToken).filter(
@@ -128,22 +135,33 @@ def issue_account_token(
     )
     db.flush()
 
-    route = "/verify-email" if purpose == "email_verification" else "/forgot-password"
-    link = f"{settings.APP_BASE_URL.rstrip('/')}{route}?{urlencode({'token': raw_token})}"
-    action = "verify your email address" if purpose == "email_verification" else "reset your password"
-    subject = "AMCMS email verification" if purpose == "email_verification" else "AMCMS password reset"
-    send_account_email(
-        user.email,
-        subject,
-        f"Use this link to {action}: {link}\n\nThis link expires in {lifetime}. "
-        "If you did not request this, you can ignore this message.",
-        (
-            f"<p>Use this link to {action}:</p>"
-            f'<p><a href="{link}">{link}</a></p>'
-            f"<p>This link expires in {lifetime}. If you did not request this, "
-            "you can ignore this message.</p>"
-        ),
-    )
+    if purpose == "email_verification":
+        send_account_email(
+            user.email,
+            "AMCMS email verification code",
+            f"Your AMCMS verification code is {raw_token}. It expires in 10 minutes. "
+            "If you did not request this, you can ignore this message.",
+            (
+                "<p>Your AMCMS email verification code is:</p>"
+                f"<p style=\"font-size:24px;font-weight:bold;letter-spacing:4px\">{raw_token}</p>"
+                "<p>This code expires in 10 minutes. If you did not request this, "
+                "you can ignore this message.</p>"
+            ),
+        )
+    else:
+        link = f"{settings.APP_BASE_URL.rstrip('/')}/forgot-password?{urlencode({'token': raw_token})}"
+        send_account_email(
+            user.email,
+            "AMCMS password reset",
+            f"Use this link to reset your password: {link}\n\nThis link expires in {lifetime}. "
+            "If you did not request this, you can ignore this message.",
+            (
+                "<p>Use this link to reset your password:</p>"
+                f'<p><a href="{link}">{link}</a></p>'
+                f"<p>This link expires in {lifetime}. If you did not request this, "
+                "you can ignore this message.</p>"
+            ),
+        )
     return raw_token
 
 
@@ -161,3 +179,8 @@ def find_valid_account_token(db: Session, raw_token: str, purpose: str) -> AuthA
         .first()
     )
     return token_record
+
+
+def _email_code_hash(code: str, user_id: object) -> str:
+    message = f"email_verification:{user_id}:{code}".encode("utf-8")
+    return hmac.new(settings.JWT_SECRET_KEY.encode("utf-8"), message, hashlib.sha256).hexdigest()
