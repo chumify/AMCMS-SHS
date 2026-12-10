@@ -63,6 +63,49 @@ CORS_ORIGINS=https://<frontend-domain>
 
 Never expose `SUPABASE_SERVICE_KEY` or `JWT_SECRET_KEY` to frontend code.
 
+## Deploy the backend on SnapDeploy
+
+Create a deployment from the AMCMS-SHS repository and set:
+
+- Root directory: `/backend`
+- Dockerfile path: `Dockerfile`
+- Build context: `.`
+- Start command: leave blank to use the Dockerfile command
+
+The image uses Python 3.12 and listens on `0.0.0.0` using SnapDeploy's `PORT`
+environment variable (default `8000`). Do not upload or copy `backend/.env`; set
+each value in SnapDeploy's environment/secrets settings instead.
+
+Configure these backend variables:
+
+```dotenv
+DATABASE_URL=postgresql+psycopg2://<pooler-user>:<encoded-password>@<pooler-host>:5432/postgres?sslmode=require
+AUTH_PROVIDER=local
+DOCUMENT_STORAGE_BACKEND=supabase
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_KEY=<publishable-key>
+SUPABASE_SERVICE_KEY=<secret-service-role-key>
+SUPABASE_STORAGE_BUCKET=private-documents
+JWT_SECRET_KEY=<long-random-secret>
+APP_ENV=production
+APP_DEBUG=false
+APP_BASE_URL=https://<frontend-domain>
+CORS_ORIGINS=https://<frontend-domain>
+EMAIL_PROVIDER=resend
+RESEND_API_KEY=<resend-api-key>
+RESEND_FROM_EMAIL=AMCMS <no-reply@your-verified-domain.com>
+```
+
+Keep `AUTH_PROVIDER=local` when using the Google OAuth exchange flow: Supabase
+proves the Google identity, and FastAPI issues the AMCMS session token. Set
+`SUPABASE_KEY` to the project's publishable key. The service key is needed here
+for private Supabase Storage; it must remain a backend-only secret. Verify the
+sender domain with Resend before sending verification or password-reset email.
+
+The Docker build intentionally excludes `.env`, the local SQLite database,
+private local files, tests, and the migration utility. The Supabase Storage
+bucket must exist before enabling `DOCUMENT_STORAGE_BACKEND=supabase`.
+
 ## Frontend deployment
 
 Set:
