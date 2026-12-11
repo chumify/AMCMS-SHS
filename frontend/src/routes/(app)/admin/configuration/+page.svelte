@@ -47,17 +47,29 @@
 	let savingLevel = $state<number | null>(null);
 	let savingAssignment = $state(false);
 	let removingAssignment = $state<string | null>(null);
+	let systemSettings = $state({
+		late_threshold_minutes: 10,
+		qr_code_expiry_minutes: 10,
+		academic_year: '2026-2027',
+		grading_period: '1st Semester',
+		absence_referral_threshold: 2
+	});
+	let savingSettings = $state(false);
 
 	async function loadLevels() {
 		loading = true;
 		loadError = '';
-		const [levelResult, assignmentResult] = await Promise.all([
+		const [levelResult, assignmentResult, settingsResult] = await Promise.all([
 			api.get<InterventionLevelConfiguration[]>('/cases/intervention-levels'),
-			api.get<AdviserConfiguration>('/cases/adviser-assignments')
+			api.get<AdviserConfiguration>('/cases/adviser-assignments'),
+			api.get<typeof systemSettings>('/academics/settings')
 		]);
 		if (levelResult.error || assignmentResult.error) {
 			loadError = levelResult.error ?? assignmentResult.error ?? 'Unable to load administrator configuration.';
 		} else {
+			if (settingsResult.data) {
+				systemSettings = settingsResult.data;
+			}
 			const configured = new Map<number, InterventionLevelConfiguration>(
 				(levelResult.data ?? []).map((item) => [item.level, item])
 			);
@@ -133,6 +145,18 @@
 		await loadLevels();
 	}
 
+	async function saveSystemSettings(event: SubmitEvent) {
+		event.preventDefault();
+		savingSettings = true;
+		const result = await api.put('/academics/settings', { body: systemSettings });
+		savingSettings = false;
+		if (result.error) {
+			addToast({ type: 'error', title: 'Settings not saved', message: result.error });
+			return;
+		}
+		addToast({ type: 'success', title: 'System settings saved', message: 'Attendance thresholds and active academic period updated.' });
+	}
+
 	onMount(() => {
 		void loadLevels();
 	});
@@ -147,6 +171,19 @@
 	<div class="rounded-xl border border-warning/30 bg-warning/5 p-4 text-sm text-body">
 		No absence thresholds or intervention requirements are assumed here. Configure these fields using the school-approved policy; unconfigured levels cannot be used in a case.
 	</div>
+
+	<Card title="Attendance &amp; Academic Term Settings" subtitle="Configure the late threshold (default 10 minutes), QR lifetime, and active academic period.">
+		<form class="grid gap-4 md:grid-cols-5 text-xs" onsubmit={saveSystemSettings}>
+			<Input label="Late Threshold (mins)" type="number" bind:value={systemSettings.late_threshold_minutes} required />
+			<Input label="QR Expiry (mins)" type="number" bind:value={systemSettings.qr_code_expiry_minutes} required />
+			<Input label="Referral Threshold" type="number" bind:value={systemSettings.absence_referral_threshold} required />
+			<Input label="Academic Year" bind:value={systemSettings.academic_year} required />
+			<Input label="Grading Period" bind:value={systemSettings.grading_period} required />
+			<div class="md:col-span-5 flex justify-end">
+				<Button type="submit" loading={savingSettings}>Save System Settings</Button>
+			</div>
+		</form>
+	</Card>
 
 	<Card title="Class Adviser Assignments" subtitle="Configure only assignments confirmed by the school. A class with no adviser cannot route referrals for review.">
 		{#if classes.length === 0 || advisers.length === 0}

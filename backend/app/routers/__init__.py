@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.routers.academics import router as academics_router
 from app.routers.admission_slips import router as admission_slips_router
 from app.routers.appointments import router as appointments_router
 from app.routers.attendance import router as attendance_router
@@ -17,6 +18,7 @@ from app.routers.users import router as users_router
 all_routers = [
     auth_router,
     users_router,
+    academics_router,
     attendance_router,
     cases_router,
     documents_router,

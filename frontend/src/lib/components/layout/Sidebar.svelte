@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/stores';
-	import { user, clearAuth } from '$stores/auth';
+	import { user, clearAuth, getPortalPrefix } from '$stores/auth';
 	import { goto } from '$app/navigation';
 	import type { UserRole } from '$types/auth';
 	import { ROLE_LABELS } from '$constants/index';
@@ -10,11 +10,12 @@
 
 	let currentPath = $derived($page?.url?.pathname ?? '');
 	let role = $derived($user?.role || 'student');
+	let portalPrefix = $derived(getPortalPrefix(role));
 	let navLinks = $derived(roleNavItems[role] || []);
 
 	function isActive(item: (typeof roleNavItems)[UserRole][number]): boolean {
 		if (currentPath === item.href) return true;
-		if (item.href === `/${role}/dashboard` || !currentPath.startsWith(`${item.href}/`)) {
+		if (item.href === `/${portalPrefix}/dashboard` || !currentPath.startsWith(`${item.href}/`)) {
 			return false;
 		}
 

@@ -278,12 +278,26 @@
 						</div>
 					</div>
 
-					<a
-						href="/student/cases"
-						class="block text-center w-full py-2 px-3 rounded-xl bg-surface-secondary hover:bg-cream text-xs font-semibold text-body transition-colors"
-					>
-						Check Intervention Guidelines
-					</a>
+					<div class="grid grid-cols-1 gap-2">
+						<a
+							href="/student/cases"
+							class="block text-center w-full py-2 px-3 rounded-xl bg-surface-secondary hover:bg-cream text-xs font-semibold text-body transition-colors"
+						>
+							View My Cases
+						</a>
+						<a
+							href="/student/documents"
+							class="block text-center w-full py-2 px-3 rounded-xl bg-primary-50 hover:bg-primary-100 text-xs font-semibold text-primary-700 transition-colors"
+						>
+							Submit Documents
+						</a>
+						<a
+							href="/student/admission-slip"
+							class="block text-center w-full py-2 px-3 rounded-xl bg-surface-secondary hover:bg-cream text-xs font-semibold text-body transition-colors"
+						>
+							Admission Slip Status
+						</a>
+					</div>
 				</div>
 			</Card>
 		</div>

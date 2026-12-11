@@ -68,8 +68,8 @@
 	}
 
 	.btn-primary {
-		@apply btn bg-gradient-to-r from-primary-600 to-burnt text-white
-		       hover:from-primary-700 hover:to-burnt-700 active:from-primary-800 active:to-burnt-800
+		@apply btn bg-gradient-to-r from-[#52151A] via-[#7A2F33] to-[#B16831] text-white
+		       hover:from-[#3C0F13] hover:via-[#52151A] hover:to-[#945324] active:from-[#280A0D] active:to-[#78411D]
 		       focus-visible:outline-primary shadow-sm hover:shadow-md;
 	}
 
@@ -298,16 +298,16 @@
 	/* ---- Auth experience ---- */
 	.app-workspace {
 		background-image:
-			radial-gradient(ellipse at 82% 0%, rgba(196, 81, 26, 0.045), transparent 30rem),
-			radial-gradient(ellipse at 0% 72%, rgba(96, 108, 56, 0.045), transparent 28rem);
+			radial-gradient(ellipse at 82% 0%, rgba(177, 104, 49, 0.055), transparent 30rem),
+			radial-gradient(ellipse at 0% 72%, rgba(82, 21, 26, 0.05), transparent 28rem);
 	}
 
 	.auth-page {
 		@apply relative isolate flex min-h-screen items-center justify-center overflow-hidden px-4 py-8 sm:px-6;
 		background:
-			radial-gradient(ellipse at 12% 16%, rgba(232, 126, 71, 0.16), transparent 36%),
-			radial-gradient(ellipse at 88% 82%, rgba(96, 108, 56, 0.13), transparent 34%),
-			linear-gradient(135deg, #fcfbf9 0%, #f8f6f2 54%, #f4ede4 100%);
+			radial-gradient(ellipse at 12% 16%, rgba(177, 104, 49, 0.16), transparent 36%),
+			radial-gradient(ellipse at 88% 82%, rgba(82, 21, 26, 0.14), transparent 34%),
+			linear-gradient(135deg, #fdfcfb 0%, #faf7f4 54%, #f1ebe4 100%);
 	}
 
 	.auth-page::before,
@@ -323,7 +323,7 @@
 		aspect-ratio: 1;
 		top: -18rem;
 		right: -12rem;
-		background: radial-gradient(circle, rgba(237, 164, 99, 0.26), rgba(237, 164, 99, 0));
+		background: radial-gradient(circle, rgba(177, 104, 49, 0.24), rgba(177, 104, 49, 0));
 	}
 
 	.auth-page::after {
@@ -331,19 +331,19 @@
 		aspect-ratio: 1;
 		bottom: -18rem;
 		left: -12rem;
-		background: radial-gradient(circle, rgba(96, 108, 56, 0.16), rgba(96, 108, 56, 0));
+		background: radial-gradient(circle, rgba(136, 82, 78, 0.18), rgba(136, 82, 78, 0));
 		animation-delay: -8s;
 	}
 
 	.auth-layout {
-		@apply relative grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-white/80 bg-white/70 shadow-modal backdrop-blur-xl;
+		@apply relative grid w-full max-w-6xl overflow-hidden rounded-[2rem] border border-white/80 bg-white/75 shadow-modal backdrop-blur-xl;
 		grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
 		min-height: min(44rem, calc(100svh - 4rem));
 	}
 
 	.auth-story {
 		@apply relative isolate flex flex-col justify-between overflow-hidden p-8 text-white sm:p-10 lg:p-12;
-		background: linear-gradient(145deg, #283618 0%, #354425 55%, #713a20 125%);
+		background: linear-gradient(145deg, #3C0F13 0%, #52151A 52%, #88524E 100%, #B16831 135%);
 	}
 
 	.auth-story::before,

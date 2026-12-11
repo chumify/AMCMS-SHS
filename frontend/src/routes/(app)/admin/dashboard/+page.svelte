@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import AppIcon from '$components/ui/AppIcon.svelte';
 	import { user } from '$stores/auth';
-	import PageHeader from '$components/layout/PageHeader.svelte';
 	import Card from '$components/ui/Card.svelte';
 	import StatCard from '$components/ui/StatCard.svelte';
 	import Button from '$components/ui/Button.svelte';
@@ -13,7 +12,6 @@
 		id: string;
 		role: string;
 		is_active: boolean;
-		email_verified: boolean;
 	}
 
 	const roleDisplay: Record<string, { label: string; icon: string }> = {
@@ -27,6 +25,9 @@
 	};
 
 	let accounts = $state<UserAccount[]>([]);
+	let sectionCount = $state(0);
+	let subjectCount = $state(0);
+	let scheduleCount = $state(0);
 	let auditEntries = $state<AuditLogEntry[]>([]);
 	let loading = $state(true);
 	let loadError = $state('');
@@ -44,15 +45,21 @@
 	async function loadDashboard() {
 		loading = true;
 		loadError = '';
-		const [usersResponse, auditResponse] = await Promise.all([
+		const [usersRes, secRes, subjRes, schedRes, auditRes] = await Promise.all([
 			api.get<UserAccount[]>('/users/'),
-			api.get<AuditLogEntry[]>('/audit-logs/', { params: { limit: 5 } })
+			api.get<Array<{ id: string }>>('/academics/sections'),
+			api.get<Array<{ id: string }>>('/academics/subjects'),
+			api.get<{ schedules: Array<{ id: string }> }>('/academics/schedules'),
+			api.get<AuditLogEntry[]>('/audit-logs/', { params: { limit: 6 } })
 		]);
-		if (usersResponse.error || auditResponse.error) {
-			loadError = usersResponse.error ?? auditResponse.error ?? 'Unable to load system overview.';
+		if (usersRes.error || auditRes.error) {
+			loadError = usersRes.error ?? auditRes.error ?? 'Unable to load system overview.';
 		} else {
-			accounts = usersResponse.data ?? [];
-			auditEntries = auditResponse.data ?? [];
+			accounts = usersRes.data ?? [];
+			sectionCount = secRes.data?.length ?? 0;
+			subjectCount = subjRes.data?.length ?? 0;
+			scheduleCount = schedRes.data?.schedules.length ?? 0;
+			auditEntries = auditRes.data ?? [];
 		}
 		loading = false;
 	}
@@ -65,29 +72,32 @@
 <div class="space-y-6">
 	<div class="rounded-3xl bg-deep-forest text-cream p-6 md:p-8 shadow-card flex flex-col md:flex-row md:items-center md:justify-between gap-4">
 		<div>
-			<span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/40 text-sand uppercase tracking-wider">
-				AMCMS Core Infrastructure • Administrator Portal
+			<span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/15 text-sand uppercase tracking-wider">
+				Registrar &amp; System Administrator Portal
 			</span>
 			<h1 class="font-heading text-2xl md:text-3xl font-extrabold text-white mt-2">
-				System Health & Administration
+				School Data &amp; System Administration
 			</h1>
-			<p class="text-xs md:text-sm text-cream/70 mt-1">
-				Welcome, {$user?.first_name}. User accounts, institutional security parameters, and audit controls.
+			<p class="text-xs md:text-sm text-cream/75 mt-1">
+				Welcome, {$user?.first_name}. Manage provisioned accounts, students, sections, subjects, schedules, and system settings.
 			</p>
 		</div>
 
-		<div>
-			<a href="/admin/configuration" class="btn btn-primary text-xs">
-				<span><AppIcon name="settings" size={18} /></span> System Parameters
+		<div class="flex flex-wrap gap-2">
+			<a href="/admin/schedules" class="btn btn-primary text-xs">
+				<AppIcon name="calendar" size={16} /> Manage Schedules
+			</a>
+			<a href="/admin/configuration" class="btn btn-outline text-xs bg-white/10 text-white border-white/20 hover:bg-white/20">
+				<AppIcon name="settings" size={16} /> System Settings
 			</a>
 		</div>
 	</div>
 
 	<div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-		<StatCard title="Total Accounts" value={loading ? '—' : accounts.length} subtitle="Returned by the account directory" variant="primary" />
-		<StatCard title="Active Accounts" value={loading ? '—' : accounts.filter((account) => account.is_active).length} subtitle="Currently enabled" variant="success" />
-		<StatCard title="Unverified Emails" value={loading ? '—' : accounts.filter((account) => !account.email_verified).length} subtitle="Account directory status" variant="default" />
-		<StatCard title="Recent Audit Entries" value={loading ? '—' : auditEntries.length} subtitle="Latest entries loaded" variant="sand" />
+		<StatCard title="Provisioned Accounts" value={loading ? '—' : accounts.length} subtitle={`${accounts.filter((a) => a.is_active).length} active`} variant="primary" />
+		<StatCard title="Class Sections" value={loading ? '—' : sectionCount} subtitle="SHS strands & sections" variant="success" />
+		<StatCard title="Subjects Catalog" value={loading ? '—' : subjectCount} subtitle="Active curriculum" variant="default" />
+		<StatCard title="Teacher Schedules" value={loading ? '—' : scheduleCount} subtitle="Class-subject loads" variant="sand" />
 	</div>
 
 	{#if loadError}
@@ -99,10 +109,10 @@
 
 	<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 		<div class="lg:col-span-2 space-y-4">
-			<Card title="Provisioned User Accounts by Role" subtitle="Institutional Role-Based Access Control (RBAC)">
+			<Card title="Provisioned Accounts by Role" subtitle="School-provisioned accounts across all six AMCMS portals">
 				{#snippet headerActions()}
 					<a href="/admin/users" class="text-xs font-semibold text-primary hover:underline">
-						User Manager →
+						User Management →
 					</a>
 				{/snippet}
 
@@ -113,7 +123,7 @@
 								<AppIcon name={ud.icon} size={22} />
 								<div>
 									<h4 class="font-heading font-semibold text-xs text-deep-forest">{ud.role}</h4>
-									<p class="text-[10px] text-body-muted">Accounts in directory</p>
+									<p class="text-[10px] text-body-muted">Provisioned accounts</p>
 								</div>
 							</div>
 							<span class="font-heading font-bold text-sm text-deep-forest">{ud.count}</span>
@@ -123,30 +133,25 @@
 			</Card>
 		</div>
 
-		<Card title="Recent Security & Audit Events" subtitle="Latest recorded audit actions">
+		<Card title="Recent System Logs" subtitle="Audited administrative and workflow activity">
 			{#snippet headerActions()}
 				<a href="/admin/audit-logs" class="text-xs font-semibold text-primary hover:underline">
-					Full Log →
+					System Logs →
 				</a>
 			{/snippet}
 
-			<div class="space-y-3 text-xs">
-				{#if loading}
-					<p class="text-body-muted">Loading audit events…</p>
-				{:else if auditEntries.length === 0}
-					<p class="text-body-muted">No audit entries are available.</p>
-				{:else}
-				{#each auditEntries as aud (aud.id)}
-					<div class="p-2.5 rounded-lg border border-surface-border space-y-0.5">
-						<div class="flex justify-between font-semibold text-deep-forest">
-							<span>{aud.action.replaceAll('_', ' ')}</span>
-							<span class="text-[10px] text-body-muted font-normal">{new Date(aud.created_at).toLocaleString()}</span>
+			{#if auditEntries.length === 0}
+				<p class="text-xs text-body-muted">No system activity recorded yet.</p>
+			{:else}
+				<div class="space-y-2.5 text-xs">
+					{#each auditEntries as entry (entry.id)}
+						<div class="rounded-xl border border-surface-border bg-surface-secondary/40 p-2.5">
+							<p class="font-semibold text-deep-forest">{entry.action.replaceAll('_', ' ')}</p>
+							<p class="text-[11px] text-body-muted">{entry.actor_name} · {new Date(entry.created_at).toLocaleString()}</p>
 						</div>
-						<p class="text-[11px] text-body-muted">{aud.actor_name} • {aud.actor_role}</p>
-					</div>
-				{/each}
-				{/if}
-			</div>
+					{/each}
+				</div>
+			{/if}
 		</Card>
 	</div>
 </div>

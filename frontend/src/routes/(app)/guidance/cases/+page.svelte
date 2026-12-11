@@ -104,7 +104,7 @@
 			addToast({ type: 'error', title: 'Case cannot be endorsed', message: result.error });
 			return;
 		}
-		addToast({ type: 'success', title: 'Case endorsed', message: 'The Registrar has been notified that the case is ready for Admission Slip processing.' });
+		addToast({ type: 'success', title: 'Case endorsed', message: 'Case processing is complete. Issue the Admission Slip in Admission Slip Management.' });
 		await loadData();
 	}
 

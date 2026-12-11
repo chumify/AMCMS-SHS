@@ -57,8 +57,6 @@ def _submission_access(submission: DocumentSubmission, current_user: dict, db: S
         PrincipalEscalation.case_id == student_case.id
     ).first():
         return
-    if role == "registrar" and student_case.guidance_endorsed_at is not None:
-        return
     raise HTTPException(status_code=403, detail="This document is outside your authorized scope.")
 
 

@@ -16,7 +16,7 @@ router = APIRouter(prefix="/audit-logs", tags=["Audit Logs"])
 @router.get("/")
 def list_audit_logs(
     limit: int = Query(default=100, ge=1, le=500),
-    current_user: dict = Depends(require_role("admin")),
+    current_user: dict = Depends(require_role("admin", "registrar")),
     db: Session = Depends(get_db),
 ):
     rows = (

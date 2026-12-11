@@ -51,8 +51,10 @@
 		<h1 class="mt-2 font-heading text-2xl font-extrabold text-white md:text-3xl">Welcome, {$user?.honorific ? `${$user.honorific} ` : ''}{$user?.first_name}</h1>
 		<p class="mt-1 text-xs text-cream/70 md:text-sm">Live referrals, configured interventions, and case-linked appointments.</p>
 		<div class="mt-4 flex flex-wrap gap-2">
-			<a href="/guidance/cases" class="btn btn-primary text-xs"><AppIcon name="folder" size={18} /> Case queue</a>
-			<a href="/guidance/appointments" class="btn btn-outline text-xs"><AppIcon name="appointment" size={18} /> Appointments</a>
+			<a href="/guidance/cases" class="btn btn-primary text-xs"><AppIcon name="folder" size={18} /> Student Cases</a>
+			<a href="/guidance/documents" class="btn btn-outline text-xs bg-white/10 text-white border-white/20 hover:bg-white/20"><AppIcon name="document" size={18} /> Documents</a>
+			<a href="/guidance/admission-slips" class="btn btn-outline text-xs bg-white/10 text-white border-white/20 hover:bg-white/20"><AppIcon name="ticket" size={18} /> Admission Slips</a>
+			<a href="/guidance/appointments" class="btn btn-outline text-xs bg-white/10 text-white border-white/20 hover:bg-white/20"><AppIcon name="appointment" size={18} /> Appointments</a>
 		</div>
 	</div>
 

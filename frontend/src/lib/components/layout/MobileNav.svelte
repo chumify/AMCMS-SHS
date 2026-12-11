@@ -10,57 +10,53 @@
 		icon: string;
 	}
 
+	const adminMobileItems: MobileNavItem[] = [
+		{ label: 'Home', href: '/admin/dashboard', icon: 'home' },
+		{ label: 'Users', href: '/admin/users', icon: 'users' },
+		{ label: 'Students', href: '/admin/students', icon: 'student' },
+		{ label: 'Schedules', href: '/admin/schedules', icon: 'calendar' },
+		{ label: 'Settings', href: '/admin/configuration', icon: 'settings' }
+	];
+
 	// Bottom navigation shortcuts for frequent actions on mobile
 	const mobileRoleItems: Record<UserRole, MobileNavItem[]> = {
 		student: [
 			{ label: 'Home', href: '/student/dashboard', icon: 'home' },
 			{ label: 'Attendance', href: '/student/attendance', icon: 'calendar' },
-			{ label: 'Cases', href: '/student/cases', icon: 'shield' },
-			{ label: 'Alerts', href: '/student/notifications', icon: 'bell' },
-			{ label: 'Account', href: '/account/settings', icon: 'user' }
+			{ label: 'Docs', href: '/student/documents', icon: 'document' },
+			{ label: 'Slip', href: '/student/admission-slip', icon: 'ticket' },
+			{ label: 'Alerts', href: '/student/notifications', icon: 'bell' }
 		],
 		teacher: [
 			{ label: 'Home', href: '/teacher/dashboard', icon: 'home' },
 			{ label: 'Classes', href: '/teacher/classes', icon: 'book' },
-			{ label: 'QR Scan', href: '/teacher/attendance', icon: 'phone' },
+			{ label: 'QR Scan', href: '/teacher/attendance', icon: 'camera' },
 			{ label: 'Records', href: '/teacher/attendance/records', icon: 'notes' },
-			{ label: 'Referrals', href: '/teacher/referrals', icon: 'alert' }
+			{ label: 'Reports', href: '/teacher/reports', icon: 'report' }
 		],
 		adviser: [
 			{ label: 'Home', href: '/adviser/dashboard', icon: 'home' },
-			{ label: 'Class', href: '/adviser/class', icon: 'users' },
-			{ label: 'Attendance', href: '/adviser/attendance', icon: 'trend' },
+			{ label: 'Section', href: '/adviser/class', icon: 'users' },
 			{ label: 'Monitor', href: '/adviser/monitoring', icon: 'monitor' },
-			{ label: 'Cases', href: '/adviser/interventions', icon: 'shield' }
-		],
-		registrar: [
-			{ label: 'Home', href: '/registrar/dashboard', icon: 'home' },
-			{ label: 'Students', href: '/registrar/students', icon: 'student' },
-			{ label: 'Logs', href: '/registrar/attendance', icon: 'clipboard' },
-			{ label: 'Slips', href: '/registrar/admission-slips', icon: 'ticket' },
-			{ label: 'Reports', href: '/registrar/reports', icon: 'report' }
+			{ label: 'Docs', href: '/adviser/documents', icon: 'document' },
+			{ label: 'Referrals', href: '/adviser/interventions', icon: 'shield' }
 		],
 		guidance: [
 			{ label: 'Home', href: '/guidance/dashboard', icon: 'home' },
 			{ label: 'Cases', href: '/guidance/cases', icon: 'folder' },
-			{ label: 'Intervene', href: '/guidance/interventions', icon: 'logs' },
-			{ label: 'Schedule', href: '/guidance/appointments', icon: 'appointment' },
-			{ label: 'Follow-up', href: '/guidance/follow-ups', icon: 'search' }
+			{ label: 'Docs', href: '/guidance/documents', icon: 'document' },
+			{ label: 'Slips', href: '/guidance/admission-slips', icon: 'ticket' },
+			{ label: 'Schedule', href: '/guidance/appointments', icon: 'appointment' }
 		],
 		principal: [
 			{ label: 'Home', href: '/principal/dashboard', icon: 'home' },
 			{ label: 'Attendance', href: '/principal/attendance', icon: 'trend' },
-			{ label: 'Students', href: '/principal/monitoring', icon: 'eye' },
-			{ label: 'Cases', href: '/principal/interventions', icon: 'shield' },
-			{ label: 'Reports', href: '/principal/reports', icon: 'dashboard' }
+			{ label: 'Cases', href: '/principal/monitoring', icon: 'eye' },
+			{ label: 'Monitor', href: '/principal/interventions', icon: 'shield' },
+			{ label: 'Reports', href: '/principal/reports', icon: 'report' }
 		],
-		admin: [
-			{ label: 'Home', href: '/admin/dashboard', icon: 'home' },
-			{ label: 'Users', href: '/admin/users', icon: 'users' },
-			{ label: 'Accounts', href: '/admin/accounts', icon: 'lock' },
-			{ label: 'Config', href: '/admin/configuration', icon: 'settings' },
-			{ label: 'Logs', href: '/admin/audit-logs', icon: 'logs' }
-		]
+		registrar: adminMobileItems,
+		admin: adminMobileItems
 	};
 
 	let role = $derived($user?.role || 'student');

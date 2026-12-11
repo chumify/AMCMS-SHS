@@ -621,7 +621,7 @@ class AttendanceCorrectionRequest(BaseModel):
 def correct_attendance_record(
     record_id: uuid.UUID,
     data: AttendanceCorrectionRequest,
-    current_user: dict = Depends(require_role("adviser", "registrar", "principal")),
+    current_user: dict = Depends(require_role("adviser", "registrar", "principal", "admin")),
     db: Session = Depends(get_db),
 ):
     record = db.query(AttendanceRecord).filter(AttendanceRecord.id == record_id).first()

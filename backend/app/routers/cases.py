@@ -101,8 +101,6 @@ def _authorize_case(
         PrincipalEscalation.case_id == student_case.id
     ).first():
         return
-    if role == "registrar" and student_case.guidance_endorsed_at is not None:
-        return
     if allow_admin and role == "admin":
         return
     raise HTTPException(status_code=403, detail="This case is outside your authorized scope.")
@@ -175,7 +173,7 @@ def _case_response(student_case: StudentCase, db: Session) -> dict:
 @router.get("/")
 def list_cases(
     current_user: dict = Depends(
-        require_role("guidance", "adviser", "teacher", "principal", "student", "registrar")
+        require_role("guidance", "adviser", "teacher", "principal", "student")
     ),
     db: Session = Depends(get_db),
 ):
@@ -194,8 +192,6 @@ def list_cases(
                 ["forwarded_guidance", "under_guidance_review", "endorsed", "closed"]
             )
         )
-    elif role == "registrar":
-        query = query.filter(StudentCase.guidance_endorsed_at.is_not(None))
     elif role == "principal":
         query = query.join(
             PrincipalEscalation, PrincipalEscalation.case_id == StudentCase.id
@@ -219,7 +215,7 @@ def request_referral_evaluation(
 def get_case(
     case_id: uuid.UUID,
     current_user: dict = Depends(
-        require_role("guidance", "adviser", "teacher", "principal", "student", "registrar")
+        require_role("guidance", "adviser", "teacher", "principal", "student")
     ),
     db: Session = Depends(get_db),
 ):
@@ -446,10 +442,15 @@ def endorse_case(
             )
     student_case.status = "endorsed"
     student_case.guidance_endorsed_at = datetime.now(timezone.utc)
-    for registrar in db.query(User).filter(User.role == "registrar", User.is_active):
+    notify(
+        db, student_case.student_id, "guidance_endorsement",
+        "Guidance endorsed your attendance case. Your Admission Slip is ready for processing.",
+        "case", student_case.id,
+    )
+    if student_case.adviser_id:
         notify(
-            db, registrar.id, "guidance_endorsement",
-            f"Guidance endorsed case {student_case.id} for Admission Slip processing.",
+            db, student_case.adviser_id, "guidance_endorsement",
+            f"Guidance endorsed case {student_case.id} for Admission Slip issuance.",
             "case", student_case.id,
         )
     audit(
@@ -545,7 +546,7 @@ def list_interventions(
 
 @router.get("/intervention-levels")
 def list_intervention_levels(
-    current_user: dict = Depends(require_role("guidance", "admin")),
+    current_user: dict = Depends(require_role("guidance", "admin", "registrar")),
     db: Session = Depends(get_db),
 ):
     levels = db.query(InterventionLevel).order_by(InterventionLevel.level).all()
@@ -571,7 +572,7 @@ def list_intervention_levels(
 def configure_intervention_level(
     level_number: int,
     data: LevelConfiguration,
-    current_user: dict = Depends(require_role("admin")),
+    current_user: dict = Depends(require_role("admin", "registrar")),
     db: Session = Depends(get_db),
 ):
     if level_number < 1 or level_number > 4:
@@ -594,7 +595,7 @@ def configure_intervention_level(
 
 @router.get("/adviser-assignments")
 def list_adviser_assignments(
-    current_user: dict = Depends(require_role("admin")),
+    current_user: dict = Depends(require_role("admin", "registrar")),
     db: Session = Depends(get_db),
 ):
     assignments = (
@@ -640,7 +641,7 @@ def list_adviser_assignments(
 @router.post("/adviser-assignments", status_code=status.HTTP_201_CREATED)
 def create_adviser_assignment(
     data: AdviserAssignmentCreate,
-    current_user: dict = Depends(require_role("admin")),
+    current_user: dict = Depends(require_role("admin", "registrar")),
     db: Session = Depends(get_db),
 ):
     class_section = db.query(ClassSection).filter(
@@ -689,7 +690,7 @@ def create_adviser_assignment(
 @router.delete("/adviser-assignments/{assignment_id}")
 def delete_adviser_assignment(
     assignment_id: uuid.UUID,
-    current_user: dict = Depends(require_role("admin")),
+    current_user: dict = Depends(require_role("admin", "registrar")),
     db: Session = Depends(get_db),
 ):
     assignment = db.query(AdviserAssignment).filter(

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { user, clearAuth } from '$stores/auth';
+	import { user, clearAuth, getPortalPrefix } from '$stores/auth';
 	import { unreadCount } from '$stores/notifications';
 	import { ROLE_LABELS } from '$constants/index';
 	import { goto } from '$app/navigation';
@@ -13,6 +13,13 @@
 	let { onToggleMobile }: Props = $props();
 
 	let dropdownOpen = $state(false);
+	let notificationsHref = $derived(
+		$user
+			? $user.role === 'admin' || $user.role === 'registrar'
+				? '/admin/audit-logs'
+				: `/${getPortalPrefix($user.role)}/notifications`
+			: '/login'
+	);
 
 	function toggleDropdown() {
 		dropdownOpen = !dropdownOpen;
@@ -49,7 +56,7 @@
 		<!-- Notification Bell -->
 		{#if $user}
 			<a
-				href={`/${$user.role}/notifications`}
+				href={notificationsHref}
 				class="relative p-2 rounded-xl text-cream hover:bg-white/10 transition-colors"
 				aria-label="View notifications"
 			>

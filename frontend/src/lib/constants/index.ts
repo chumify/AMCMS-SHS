@@ -5,10 +5,10 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 	student: 'Student',
 	teacher: 'Subject Teacher',
 	adviser: 'Class Adviser',
-	registrar: 'Registrar',
+	registrar: 'Registrar / Admin',
 	guidance: 'Guidance Personnel',
 	principal: 'Principal',
-	admin: 'System Administrator'
+	admin: 'Registrar / System Admin'
 };
 
 /** Role colors for badges and indicators */

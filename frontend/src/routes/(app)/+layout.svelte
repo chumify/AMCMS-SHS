@@ -7,6 +7,7 @@
 		isAuthLoading,
 		user,
 		getDashboardPath,
+		getPortalPrefix,
 		portalGuidePending
 	} from '$stores/auth';
 	import { addToast } from '$stores/toast';
@@ -17,7 +18,7 @@
 	let { children } = $props();
 	let guideOpen = $state(false);
 
-	const validRoles: UserRole[] = [
+	const portalPrefixes = [
 		'student',
 		'teacher',
 		'adviser',
@@ -39,21 +40,22 @@
 
 		if (!currentUserRole) return;
 
-		// Extract target portal from URL e.g. /teacher/dashboard -> teacher
 		const segments = currentPath.split('/').filter(Boolean);
 		if (segments.length === 0) return;
 
-		const targetPortal = segments[0] as UserRole;
+		const targetPortal = segments[0];
+		const allowedPortal = getPortalPrefix(currentUserRole);
 
-		// Check if the route is a portal route
-		if (validRoles.includes(targetPortal)) {
-			if (targetPortal !== currentUserRole) {
+		if (portalPrefixes.includes(targetPortal)) {
+			if (targetPortal !== allowedPortal) {
 				const authorizedDashboard = getDashboardPath(currentUserRole);
-				addToast({
-					type: 'error',
-					title: 'Access Restricted (403)',
-					message: `Your account (${currentUserRole.toUpperCase()}) cannot access the ${targetPortal.toUpperCase()} portal.`
-				});
+				if (targetPortal !== 'registrar' || allowedPortal !== 'admin') {
+					addToast({
+						type: 'error',
+						title: 'Access Restricted (403)',
+						message: `Your account (${currentUserRole.toUpperCase()}) cannot access the ${targetPortal.toUpperCase()} portal.`
+					});
+				}
 				goto(authorizedDashboard, { replaceState: true });
 			}
 		}

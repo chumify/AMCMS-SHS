@@ -107,12 +107,17 @@ export function getDashboardPath(role: UserRole): string {
 		student: '/student/dashboard',
 		teacher: '/teacher/dashboard',
 		adviser: '/adviser/dashboard',
-		registrar: '/registrar/dashboard',
+		registrar: '/admin/dashboard',
 		guidance: '/guidance/dashboard',
 		principal: '/principal/dashboard',
 		admin: '/admin/dashboard'
 	};
 	return paths[role] ?? '/login';
+}
+
+/** Get the canonical portal prefix for a role */
+export function getPortalPrefix(role: UserRole): string {
+	return role === 'registrar' ? 'admin' : role;
 }
 
 /** Check if the current user has one of the required roles */
